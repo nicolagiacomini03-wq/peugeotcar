@@ -1,0 +1,1082 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>A Tavola dalla Nonna</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Font Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            crema: '#FDF8F0',
+            cremaScuro: '#F3E9D8',
+            oliva: '#4A6B3E',
+            olivaScuro: '#38522F',
+            terracotta: '#C45B3B',
+            terracottaScuro: '#A24529',
+            testo: '#231F1D',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    /* Ottimizzazioni per la leggibilità e il tocco */
+    body {
+      background-color: #FDF8F0;
+      color: #231F1D;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .dish-btn[aria-pressed="true"] {
+      background-color: #4A6B3E;
+      color: #ffffff;
+      border-color: #38522F;
+      box-shadow: 0 4px 10px rgba(74, 107, 62, 0.25);
+    }
+    .presence-btn[data-active="true"][data-value="si"] {
+      background-color: #4A6B3E;
+      color: #ffffff;
+      border-color: #38522F;
+    }
+    .presence-btn[data-active="true"][data-value="forse"] {
+      background-color: #D97706;
+      color: #ffffff;
+      border-color: #B45309;
+    }
+    .presence-btn[data-active="true"][data-value="no"] {
+      background-color: #C45B3B;
+      color: #ffffff;
+      border-color: #A24529;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Intestazione fissa e ben leggibile -->
+  <header class="bg-cremaScuro border-b-2 border-oliva/20 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-2xl mx-auto px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <span class="text-3xl sm:text-4xl" aria-hidden="true">🍝</span>
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold text-testo leading-tight">
+            A Tavola dalla Nonna
+          </h1>
+          <p class="text-sm sm:text-base text-testo/75 font-medium">
+            Scegli cosa vuoi mangiare al prossimo pranzo!
+          </p>
+        </div>
+      </div>
+
+      <!-- Pulsanti cambio vista -->
+      <nav class="flex w-full sm:w-auto bg-white rounded-2xl p-1 border-2 border-oliva/25 shadow-inner" aria-label="Cambio vista">
+        <button
+          id="nav-ospiti"
+          type="button"
+          class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-base font-bold transition-all bg-oliva text-white shadow-sm"
+        >
+          👨‍👩‍👧‍👦 Ospiti
+        </button>
+        <button
+          id="nav-nonna"
+          type="button"
+          class="flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-base font-bold transition-all text-testo hover:bg-cremaScuro"
+        >
+          🔒 Nonna
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Contenuto principale -->
+  <main class="flex-1 w-full max-w-2xl mx-auto px-4 py-6 pb-16">
+
+    <!-- ============================================================ -->
+    <!-- VISTA 1: OSPITI (Per i cugini e i parenti)                   -->
+    <!-- ============================================================ -->
+    <section id="view-ospiti" class="space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-md border-2 border-oliva/15 space-y-6">
+        <div class="text-center sm:text-left">
+          <h2 class="text-2xl font-extrabold text-oliva">
+            Ciao! Facci sapere cosa preferisci
+          </h2>
+          <p class="text-lg text-testo/80 mt-1">
+            Non serve registrarsi: compila qui sotto e premi il pulsante verde.
+          </p>
+        </div>
+
+        <form id="guest-form" class="space-y-7" novalidate>
+          <!-- 1. Nome -->
+          <div>
+            <label for="guest-name" class="block text-xl font-bold text-testo mb-2">
+              1. Come ti chiami?
+            </label>
+            <input
+              id="guest-name"
+              type="text"
+              required
+              placeholder="Es. Marco, Giulia, zio Paolo..."
+              class="w-full text-xl px-5 py-4 rounded-2xl border-2 border-testo/25 bg-crema focus:bg-white focus:border-oliva focus:outline-none transition"
+            />
+          </div>
+
+          <!-- 2. Presenza -->
+          <div>
+            <span class="block text-xl font-bold text-testo mb-3">
+              2. Ci sei al pranzo?
+            </span>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <button
+                type="button"
+                class="presence-btn p-4 rounded-2xl border-2 border-testo/20 bg-crema text-testo text-lg font-bold flex flex-col items-center justify-center gap-1 transition active:scale-95"
+                data-value="si"
+                data-active="true"
+              >
+                <span class="text-2xl" aria-hidden="true">✅</span>
+                <span>Sì, ci sono!</span>
+              </button>
+              <button
+                type="button"
+                class="presence-btn p-4 rounded-2xl border-2 border-testo/20 bg-crema text-testo text-lg font-bold flex flex-col items-center justify-center gap-1 transition active:scale-95"
+                data-value="forse"
+                data-active="false"
+              >
+                <span class="text-2xl" aria-hidden="true">🤔</span>
+                <span>Forse</span>
+              </button>
+              <button
+                type="button"
+                class="presence-btn p-4 rounded-2xl border-2 border-testo/20 bg-crema text-testo text-lg font-bold flex flex-col items-center justify-center gap-1 transition active:scale-95"
+                data-value="no"
+                data-active="false"
+              >
+                <span class="text-2xl" aria-hidden="true">❌</span>
+                <span>No, passo</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 3. Piatti preferiti -->
+          <div id="dishes-section">
+            <div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">
+              <span class="text-xl font-bold text-testo">
+                3. Cosa ti piacerebbe mangiare?
+              </span>
+              <span class="text-sm font-semibold text-oliva">
+                (Puoi sceglierne più di uno)
+              </span>
+            </div>
+            <div id="guest-dishes-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <!-- Popolato dinamicamente via JS -->
+            </div>
+          </div>
+
+          <!-- 4. Note / Allergie -->
+          <div>
+            <label for="guest-notes" class="block text-xl font-bold text-testo mb-2">
+              4. Desideri, allergie o intolleranze?
+            </label>
+            <textarea
+              id="guest-notes"
+              rows="3"
+              placeholder="Es. Senza glutine, sono vegetariano, porzione abbondante di dolce..."
+              class="w-full text-lg px-5 py-4 rounded-2xl border-2 border-testo/25 bg-crema focus:bg-white focus:border-oliva focus:outline-none transition"
+            ></textarea>
+          </div>
+
+          <!-- Pulsante invio -->
+          <button
+            type="submit"
+            class="w-full bg-oliva hover:bg-olivaScuro active:scale-[0.99] text-white font-extrabold text-2xl py-5 px-6 rounded-2xl shadow-lg transition flex items-center justify-center gap-3"
+          >
+            <span>Invia alla Nonna</span>
+            <span class="text-3xl" aria-hidden="true">💌</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============================================================ -->
+    <!-- VISTA 2: NONNA (Pannello di controllo semplificato)          -->
+    <!-- ============================================================ -->
+    <section id="view-nonna" class="hidden space-y-6">
+      <!-- Saluto Nonna + Numeri grandi -->
+      <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-md border-2 border-oliva/20">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold text-oliva">
+              Ciao Nonna! Ecco il riepilogo
+            </h2>
+            <p class="text-base text-testo/75 mt-0.5">
+              Tutto aggiornato in un colpo d'occhio.
+            </p>
+          </div>
+          <button
+            id="btn-lock-nonna"
+            type="button"
+            class="px-4 py-2 rounded-xl border-2 border-testo/20 bg-crema hover:bg-cremaScuro font-bold text-base text-testo transition"
+          >
+            🔓 Esci
+          </button>
+        </div>
+
+        <!-- Contatori grandi -->
+        <div class="grid grid-cols-3 gap-3 sm:gap-4 text-center">
+          <div class="bg-oliva/10 border-2 border-oliva/30 rounded-2xl p-4">
+            <div id="count-si" class="text-4xl sm:text-5xl font-extrabold text-oliva">0</div>
+            <div class="text-sm sm:text-base font-bold text-testo mt-1">Confermati ✅</div>
+          </div>
+          <div class="bg-amber-50 border-2 border-amber-300 rounded-2xl p-4">
+            <div id="count-forse" class="text-4xl sm:text-5xl font-extrabold text-amber-700">0</div>
+            <div class="text-sm sm:text-base font-bold text-testo mt-1">Forse 🤔</div>
+          </div>
+          <div class="bg-terracotta/10 border-2 border-terracotta/30 rounded-2xl p-4">
+            <div id="count-no" class="text-4xl sm:text-5xl font-extrabold text-terracotta">0</div>
+            <div class="text-sm sm:text-base font-bold text-testo mt-1">Assenti ❌</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Azioni rapide per la Nonna -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button
+          id="btn-copy-whatsapp"
+          type="button"
+          class="bg-oliva hover:bg-olivaScuro text-white font-bold text-lg py-4 px-5 rounded-2xl shadow-md transition flex items-center justify-center gap-2"
+        >
+          <span>📋</span>
+          <span>Copia riepilogo per WhatsApp</span>
+        </button>
+        <button
+          id="btn-toggle-menu-editor"
+          type="button"
+          class="bg-cremaScuro hover:bg-amber-200/70 text-testo border-2 border-testo/20 font-bold text-lg py-4 px-5 rounded-2xl shadow-sm transition flex items-center justify-center gap-2"
+        >
+          <span>🍽️</span>
+          <span>Aggiungi / Modifica piatti</span>
+        </button>
+      </div>
+
+      <!-- Editor piatti (apribile) -->
+      <div id="menu-editor" class="hidden bg-white rounded-3xl p-5 sm:p-6 shadow-md border-2 border-terracotta/30 space-y-4">
+        <h3 class="text-xl font-extrabold text-terracotta">
+          Gestisci i piatti del menu
+        </h3>
+        <div class="flex flex-col sm:flex-row gap-3">
+          <input
+            id="new-dish-input"
+            type="text"
+            placeholder="Scrivi un nuovo piatto (es. Parmigiana)"
+            class="flex-1 text-lg px-4 py-3 rounded-xl border-2 border-testo/25 bg-crema focus:bg-white focus:border-oliva focus:outline-none"
+          />
+          <button
+            id="btn-add-dish"
+            type="button"
+            class="bg-oliva hover:bg-olivaScuro text-white font-bold text-lg px-6 py-3 rounded-xl transition"
+          >
+            + Aggiungi
+          </button>
+        </div>
+        <div id="menu-editor-list" class="flex flex-wrap gap-2 pt-2">
+          <!-- Elenco piatti removibili -->
+        </div>
+      </div>
+
+      <!-- Classifica piatti -->
+      <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-md border-2 border-oliva/15 space-y-4">
+        <h3 class="text-2xl font-extrabold text-testo flex items-center gap-2">
+          <span>🏆</span>
+          <span>I piatti più richiesti</span>
+        </h3>
+        <div id="dishes-ranking" class="space-y-4">
+          <!-- Popolato via JS -->
+        </div>
+      </div>
+
+      <!-- Elenco schede partecipanti -->
+      <div class="bg-white rounded-3xl p-5 sm:p-7 shadow-md border-2 border-oliva/15 space-y-4">
+        <h3 class="text-2xl font-extrabold text-testo flex items-center gap-2">
+          <span>👥</span>
+          <span>Risposte dei parenti</span>
+        </h3>
+        <div id="responses-list" class="grid grid-cols-1 gap-4">
+          <!-- Popolato via JS -->
+        </div>
+      </div>
+
+      <!-- Strumenti extra: Sposta dati su un altro telefono + Reset + Cambio PIN -->
+      <div class="bg-cremaScuro rounded-3xl p-5 sm:p-6 border-2 border-testo/15 space-y-4">
+        <h3 class="text-xl font-extrabold text-testo">
+          ⚙️ Impostazioni e passaggio dati tra telefoni
+        </h3>
+        <p class="text-base text-testo/80">
+          Poiché l'app funziona senza internet su un singolo file, puoi salvare o caricare i dati per passarli su un altro telefono.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <button
+            id="btn-export-json"
+            type="button"
+            class="bg-white hover:bg-crema border-2 border-testo/25 text-testo font-bold text-base py-3.5 px-4 rounded-xl transition flex items-center justify-center gap-2"
+          >
+            <span>📤</span>
+            <span>Esporta dati (Salva file)</span>
+          </button>
+          <label
+            class="bg-white hover:bg-crema border-2 border-testo/25 text-testo font-bold text-base py-3.5 px-4 rounded-xl transition flex items-center justify-center gap-2 cursor-pointer text-center"
+          >
+            <span>📥</span>
+            <span>Importa dati (Carica file)</span>
+            <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+          </label>
+        </div>
+
+        <div class="flex flex-col sm:flex-row gap-3 pt-2 border-t border-testo/15">
+          <button
+            id="btn-change-pin"
+            type="button"
+            class="flex-1 bg-white hover:bg-crema border-2 border-testo/20 text-testo font-bold text-base py-3 px-4 rounded-xl transition"
+          >
+            🔑 Cambia PIN della Nonna
+          </button>
+          <button
+            id="btn-reset-all"
+            type="button"
+            class="flex-1 bg-terracotta hover:bg-terracottaScuro text-white font-bold text-base py-3 px-4 rounded-xl shadow-sm transition"
+          >
+            🗑️ Inizia un nuovo pranzo (Svuota tutto)
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Footer discreto -->
+  <footer class="text-center text-sm text-testo/60 py-5 px-4">
+    Fatto con amore per la Nonna ❤️ • I dati restano salvati su questo dispositivo.
+  </footer>
+
+  <!-- ============================================================ -->
+  <!-- MODALE: PIN Nonna                                            -->
+  <!-- ============================================================ -->
+  <div id="modal-pin" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-oliva/30 space-y-5">
+      <div class="text-center">
+        <span class="text-4xl" aria-hidden="true">🔒</span>
+        <h2 class="text-2xl font-extrabold text-testo mt-2">Area della Nonna</h2>
+        <p class="text-base text-testo/75 mt-1">
+          Inserisci il PIN di 4 cifre per vedere le risposte.
+        </p>
+        <p class="text-sm font-semibold text-oliva bg-oliva/10 rounded-xl px-3 py-1.5 mt-3 inline-block">
+          PIN predefinito di prova: <strong>1234</strong>
+        </p>
+      </div>
+
+      <input
+        id="pin-input"
+        type="password"
+        inputmode="numeric"
+        maxlength="6"
+        placeholder="••••"
+        class="w-full text-center text-3xl tracking-[0.4em] font-bold py-3.5 rounded-2xl border-2 border-testo/25 bg-crema focus:bg-white focus:border-oliva focus:outline-none"
+      />
+      <p id="pin-error" class="hidden text-center text-terracotta font-bold text-base">
+        PIN errato! Riprova.
+      </p>
+
+      <div class="flex gap-3">
+        <button
+          id="btn-pin-cancel"
+          type="button"
+          class="flex-1 py-3.5 rounded-2xl border-2 border-testo/20 font-bold text-lg text-testo hover:bg-cremaScuro transition"
+        >
+          Annulla
+        </button>
+        <button
+          id="btn-pin-submit"
+          type="button"
+          class="flex-1 py-3.5 rounded-2xl bg-oliva hover:bg-olivaScuro text-white font-bold text-lg shadow-md transition"
+        >
+          Entra
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============================================================ -->
+  <!-- MODALE: Messaggio / Conferma personalizzato (no alert/confirm)-->
+  <!-- ============================================================ -->
+  <div id="modal-dialog" class="hidden fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border-2 border-oliva/25 text-center space-y-4">
+      <div id="dialog-icon" class="text-5xl">🎉</div>
+      <h3 id="dialog-title" class="text-2xl font-extrabold text-testo"></h3>
+      <p id="dialog-message" class="text-lg text-testo/80"></p>
+      <div id="dialog-input-wrap" class="hidden">
+        <input
+          id="dialog-input"
+          type="text"
+          inputmode="numeric"
+          class="w-full text-center text-2xl font-bold py-3 rounded-xl border-2 border-testo/25 bg-crema focus:border-oliva focus:outline-none"
+        />
+      </div>
+      <div id="dialog-buttons" class="flex gap-3 pt-2">
+        <!-- Pulsanti inseriti dinamicamente -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast leggero per feedback rapidi -->
+  <div
+    id="toast"
+    class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-50 bg-testo text-white px-5 py-3 rounded-2xl shadow-xl font-bold text-base text-center max-w-[90vw]"
+  ></div>
+
+  <script>
+    /**
+     * Chiave di salvataggio in localStorage.
+     */
+    const STORAGE_KEY = 'a_tavola_dalla_nonna_v1';
+
+    /**
+     * Stato iniziale di esempio per permettere di testare subito l'app.
+     */
+    const DEFAULT_STATE = {
+      pin: '1234',
+      menu: [
+        'Tagliatelle',
+        'Lasagne',
+        'Arrosto',
+        'Pesce',
+        'Pizza',
+        'Insalata',
+        'Dolce',
+      ],
+      responses: [
+        {
+          id: 'r1',
+          name: 'Marco',
+          presence: 'si',
+          dishes: ['Lasagne', 'Arrosto', 'Dolce'],
+          notes: 'Porto il vino rosso!',
+          createdAt: new Date(Date.now() - 1000 * 60 * 120).toISOString(),
+        },
+        {
+          id: 'r2',
+          name: 'Giulia',
+          presence: 'si',
+          dishes: ['Tagliatelle', 'Insalata', 'Dolce'],
+          notes: 'Senza glutine, grazie nonna!',
+          createdAt: new Date(Date.now() - 1000 * 60 * 60).toISOString(),
+        },
+        {
+          id: 'r3',
+          name: 'Luca',
+          presence: 'forse',
+          dishes: ['Pizza', 'Pesce'],
+          notes: 'Ti confermo entro venerdì sera.',
+          createdAt: new Date(Date.now() - 1000 * 60 * 25).toISOString(),
+        },
+      ],
+    };
+
+    let state = loadState();
+    let nonnaUnlocked = false;
+    let selectedPresence = 'si';
+    let selectedDishes = new Set();
+
+    // Carica dati da localStorage o usa quelli di esempio
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(DEFAULT_STATE));
+          return structuredClone(DEFAULT_STATE);
+        }
+        const parsed = JSON.parse(raw);
+        return {
+          pin: typeof parsed.pin === 'string' && parsed.pin.trim() ? parsed.pin.trim() : '1234',
+          menu: Array.isArray(parsed.menu) ? parsed.menu : [...DEFAULT_STATE.menu],
+          responses: Array.isArray(parsed.responses) ? parsed.responses : [],
+        };
+      } catch (e) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {
+        showToast('Attenzione: impossibile salvare in memoria.');
+      }
+    }
+
+    // Escape semplice per evitare injection HTML
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // Toast rapido
+    let toastTimer = null;
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+    }
+
+    // Modale personalizzata (alert / confirm / prompt)
+    function openDialog({ icon = '🎉', title, message, buttons = [], showInput = false, inputValue = '' }) {
+      const modal = document.getElementById('modal-dialog');
+      document.getElementById('dialog-icon').textContent = icon;
+      document.getElementById('dialog-title').textContent = title;
+      document.getElementById('dialog-message').textContent = message;
+
+      const inputWrap = document.getElementById('dialog-input-wrap');
+      const inputEl = document.getElementById('dialog-input');
+      if (showInput) {
+        inputWrap.classList.remove('hidden');
+        inputEl.value = inputValue;
+        setTimeout(() => inputEl.focus(), 50);
+      } else {
+        inputWrap.classList.add('hidden');
+      }
+
+      const btnContainer = document.getElementById('dialog-buttons');
+      btnContainer.innerHTML = '';
+      buttons.forEach((b) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = b.label;
+        btn.className = b.className;
+        btn.addEventListener('click', () => {
+          modal.classList.add('hidden');
+          if (b.onClick) b.onClick(inputEl.value);
+        });
+        btnContainer.appendChild(btn);
+      });
+
+      modal.classList.remove('hidden');
+    }
+
+    // ============================================================
+    // Navigazione tra vista Ospiti e vista Nonna
+    // ============================================================
+    const navOspiti = document.getElementById('nav-ospiti');
+    const navNonna = document.getElementById('nav-nonna');
+    const viewOspiti = document.getElementById('view-ospiti');
+    const viewNonna = document.getElementById('view-nonna');
+
+    function showOspitiView() {
+      viewOspiti.classList.remove('hidden');
+      viewNonna.classList.add('hidden');
+      navOspiti.className = 'flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-base font-bold transition-all bg-oliva text-white shadow-sm';
+      navNonna.className = 'flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-base font-bold transition-all text-testo hover:bg-cremaScuro';
+      renderGuestDishes();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function showNonnaView() {
+      viewOspiti.classList.add('hidden');
+      viewNonna.classList.remove('hidden');
+      navNonna.className = 'flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-base font-bold transition-all bg-terracotta text-white shadow-sm';
+      navOspiti.className = 'flex-1 sm:flex-none px-4 py-2.5 rounded-xl text-base font-bold transition-all text-testo hover:bg-cremaScuro';
+      renderNonnaDashboard();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    navOspiti.addEventListener('click', showOspitiView);
+    navNonna.addEventListener('click', () => {
+      if (nonnaUnlocked) {
+        showNonnaView();
+      } else {
+        document.getElementById('pin-input').value = '';
+        document.getElementById('pin-error').classList.add('hidden');
+        document.getElementById('modal-pin').classList.remove('hidden');
+        setTimeout(() => document.getElementById('pin-input').focus(), 80);
+      }
+    });
+
+    // Gestione PIN
+    function verifyPin() {
+      const entered = document.getElementById('pin-input').value.trim();
+      if (entered === state.pin) {
+        nonnaUnlocked = true;
+        document.getElementById('modal-pin').classList.add('hidden');
+        showNonnaView();
+      } else {
+        document.getElementById('pin-error').classList.remove('hidden');
+        document.getElementById('pin-input').select();
+      }
+    }
+
+    document.getElementById('btn-pin-submit').addEventListener('click', verifyPin);
+    document.getElementById('pin-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') verifyPin();
+    });
+    document.getElementById('btn-pin-cancel').addEventListener('click', () => {
+      document.getElementById('modal-pin').classList.add('hidden');
+    });
+    document.getElementById('btn-lock-nonna').addEventListener('click', () => {
+      nonnaUnlocked = false;
+      showOspitiView();
+      showToast('Area Nonna bloccata.');
+    });
+
+    // ============================================================
+    // Vista Ospiti: logica moduli
+    // ============================================================
+    const presenceButtons = document.querySelectorAll('.presence-btn');
+    const dishesSection = document.getElementById('dishes-section');
+
+    presenceButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        selectedPresence = btn.dataset.value;
+        presenceButtons.forEach((b) => {
+          b.dataset.active = b === btn ? 'true' : 'false';
+        });
+        if (selectedPresence === 'no') {
+          dishesSection.classList.add('opacity-50');
+        } else {
+          dishesSection.classList.remove('opacity-50');
+        }
+      });
+    });
+
+    function renderGuestDishes() {
+      const grid = document.getElementById('guest-dishes-grid');
+      grid.innerHTML = '';
+      if (state.menu.length === 0) {
+        grid.innerHTML = '<p class="col-span-full text-testo/70">La nonna non ha ancora aggiunto piatti al menu.</p>';
+        return;
+      }
+
+      state.menu.forEach((dish) => {
+        const isSelected = selectedDishes.has(dish);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+        btn.className = 'dish-btn p-3.5 rounded-2xl border-2 border-testo/20 bg-crema hover:bg-cremaScuro text-testo text-lg font-bold transition active:scale-95 text-center leading-snug';
+        btn.textContent = dish;
+        btn.addEventListener('click', () => {
+          if (selectedDishes.has(dish)) {
+            selectedDishes.delete(dish);
+            btn.setAttribute('aria-pressed', 'false');
+          } else {
+            selectedDishes.add(dish);
+            btn.setAttribute('aria-pressed', 'true');
+          }
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    document.getElementById('guest-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const nameInput = document.getElementById('guest-name');
+      const notesInput = document.getElementById('guest-notes');
+      const name = nameInput.value.trim();
+
+      if (!name) {
+        openDialog({
+          icon: '👋',
+          title: 'Come ti chiami?',
+          message: 'Scrivi il tuo nome prima di inviare la richiesta alla nonna.',
+          buttons: [
+            {
+              label: 'Ho capito',
+              className: 'w-full py-3.5 rounded-2xl bg-oliva text-white font-bold text-lg',
+              onClick: () => nameInput.focus(),
+            },
+          ],
+        });
+        return;
+      }
+
+      const newResponse = {
+        id: 'r_' + Date.now(),
+        name,
+        presence: selectedPresence,
+        dishes: selectedPresence === 'no' ? [] : Array.from(selectedDishes),
+        notes: notesInput.value.trim(),
+        createdAt: new Date().toISOString(),
+      };
+
+      state.responses.unshift(newResponse);
+      saveState();
+
+      // Reset del modulo
+      nameInput.value = '';
+      notesInput.value = '';
+      selectedDishes.clear();
+      selectedPresence = 'si';
+      presenceButtons.forEach((b) => (b.dataset.active = b.dataset.value === 'si' ? 'true' : 'false'));
+      dishesSection.classList.remove('opacity-50');
+      renderGuestDishes();
+
+      openDialog({
+        icon: '🥰',
+        title: `Grazie, ${name}!`,
+        message: 'La nonna ha ricevuto la tua richiesta!',
+        buttons: [
+          {
+            label: 'Evviva!',
+            className: 'w-full py-3.5 rounded-2xl bg-oliva hover:bg-olivaScuro text-white font-bold text-lg shadow-md',
+          },
+        ],
+      });
+    });
+
+    // ============================================================
+    // Vista Nonna: Dashboard, classifica e azioni
+    // ============================================================
+    function renderNonnaDashboard() {
+      const siCount = state.responses.filter((r) => r.presence === 'si').length;
+      const forseCount = state.responses.filter((r) => r.presence === 'forse').length;
+      const noCount = state.responses.filter((r) => r.presence === 'no').length;
+
+      document.getElementById('count-si').textContent = siCount;
+      document.getElementById('count-forse').textContent = forseCount;
+      document.getElementById('count-no').textContent = noCount;
+
+      // Calcolo classifica piatti (considerando solo chi è Sì o Forse)
+      const counts = {};
+      state.menu.forEach((d) => (counts[d] = 0));
+      state.responses.forEach((r) => {
+        if (r.presence === 'no') return;
+        (r.dishes || []).forEach((d) => {
+          counts[d] = (counts[d] || 0) + 1;
+        });
+      });
+
+      const sortedDishes = Object.entries(counts)
+        .filter(([, count]) => count > 0)
+        .sort((a, b) => b[1] - a[1]);
+
+      const rankingEl = document.getElementById('dishes-ranking');
+      if (sortedDishes.length === 0) {
+        rankingEl.innerHTML = '<p class="text-lg text-testo/70">Nessun piatto ancora selezionato.</p>';
+      } else {
+        const maxVotes = sortedDishes[0][1];
+        rankingEl.innerHTML = sortedDishes
+          .map(([dish, vote], idx) => {
+            const pct = Math.round((vote / maxVotes) * 100);
+            const medal = idx === 0 ? '🥇 ' : idx === 1 ? '🥈 ' : idx === 2 ? '🥉 ' : '';
+            const voteLabel = vote === 1 ? '1 voto' : `${vote} voti`;
+            return `
+              <div class="space-y-1.5">
+                <div class="flex justify-between items-baseline text-lg font-bold">
+                  <span class="text-testo">${medal}${escapeHtml(dish)}</span>
+                  <span class="text-oliva">${voteLabel}</span>
+                </div>
+                <div class="w-full h-5 bg-cremaScuro rounded-full overflow-hidden border border-testo/10">
+                  <div
+                    class="h-full bg-oliva rounded-full transition-all duration-500"
+                    style="width: ${pct}%"
+                  ></div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      // Elenco a schede dei partecipanti
+      const listEl = document.getElementById('responses-list');
+      if (state.responses.length === 0) {
+        listEl.innerHTML = `
+          <div class="text-center py-8 bg-crema rounded-2xl border-2 border-dashed border-testo/20">
+            <p class="text-xl font-bold text-testo/70">Ancora nessuna risposta.</p>
+            <p class="text-base text-testo/60 mt-1">Passa il telefono ai cugini dalla vista "Ospiti"!</p>
+          </div>
+        `;
+      } else {
+        listEl.innerHTML = state.responses
+          .map((r) => {
+            let badgeClass = 'bg-oliva text-white';
+            let badgeLabel = '✅ Ci sono!';
+            if (r.presence === 'forse') {
+              badgeClass = 'bg-amber-600 text-white';
+              badgeLabel = '🤔 Forse';
+            } else if (r.presence === 'no') {
+              badgeClass = 'bg-terracotta text-white';
+              badgeLabel = '❌ No, passo';
+            }
+
+            const dishesHtml =
+              r.dishes && r.dishes.length > 0
+                ? r.dishes
+                    .map(
+                      (d) =>
+                        `<span class="inline-block bg-cremaScuro text-testo font-semibold px-3 py-1 rounded-xl text-base border border-testo/10">${escapeHtml(d)}</span>`
+                    )
+                    .join(' ')
+                : `<span class="text-testo/60 italic">${r.presence === 'no' ? 'Assente' : 'Nessun piatto scelto'}</span>`;
+
+            // Evidenzia allergie/intolleranze in rosso/giallo
+            const notesHtml = r.notes
+              ? (() => {
+                  const isAllergy = /allergi|intolleran|glutin|lattos|celiac|no\s/i.test(r.notes);
+                  const noteBoxClass = isAllergy
+                    ? 'bg-red-50 border-red-300 text-red-900'
+                    : 'bg-amber-50 border-amber-300 text-amber-950';
+                  const noteIcon = isAllergy ? '⚠️' : '📝';
+                  return `<div class="mt-3 p-3 rounded-xl border-2 ${noteBoxClass} text-base font-semibold">${noteIcon} ${escapeHtml(r.notes)}</div>`;
+                })()
+              : '';
+
+            return `
+              <article class="bg-crema rounded-2xl p-4 sm:p-5 border-2 border-testo/15">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                  <h4 class="text-2xl font-extrabold text-testo">${escapeHtml(r.name)}</h4>
+                  <div class="flex items-center gap-2">
+                    <span class="px-3 py-1 rounded-xl text-sm font-bold ${badgeClass}">${badgeLabel}</span>
+                    <button
+                      type="button"
+                      onclick="deleteResponse('${r.id}')"
+                      aria-label="Elimina risposta di ${escapeHtml(r.name)}"
+                      class="p-1.5 rounded-lg text-testo/50 hover:text-terracotta hover:bg-terracotta/10 transition"
+                      title="Elimina questa risposta"
+                    >
+                      🗑️
+                    </button>
+                  </div>
+                </div>
+                <div class="flex flex-wrap gap-2">${dishesHtml}</div>
+                ${notesHtml}
+              </article>
+            `;
+          })
+          .join('');
+      }
+
+      renderMenuEditor();
+    }
+
+    // Rimuove una singola risposta
+    window.deleteResponse = function (id) {
+      state.responses = state.responses.filter((r) => r.id !== id);
+      saveState();
+      renderNonnaDashboard();
+      showToast('Risposta rimossa.');
+    };
+
+    // Editor menu
+    const menuEditor = document.getElementById('menu-editor');
+    document.getElementById('btn-toggle-menu-editor').addEventListener('click', () => {
+      menuEditor.classList.toggle('hidden');
+    });
+
+    function renderMenuEditor() {
+      const list = document.getElementById('menu-editor-list');
+      list.innerHTML = state.menu
+        .map(
+          (dish, index) => `
+          <span class="inline-flex items-center gap-2 bg-crema border-2 border-testo/15 px-3.5 py-2 rounded-xl text-base font-bold text-testo">
+            <span>${escapeHtml(dish)}</span>
+            <button
+              type="button"
+              onclick="removeDish(${index})"
+              class="text-terracotta hover:text-terracottaScuro font-extrabold text-lg leading-none"
+              aria-label="Rimuovi ${escapeHtml(dish)}"
+            >
+              ×
+            </button>
+          </span>
+        `
+        )
+        .join('');
+    }
+
+    window.removeDish = function (idx) {
+      const removed = state.menu.splice(idx, 1)[0];
+      selectedDishes.delete(removed);
+      saveState();
+      renderMenuEditor();
+      renderGuestDishes();
+      showToast(`"${removed}" rimosso dal menu.`);
+    };
+
+    document.getElementById('btn-add-dish').addEventListener('click', () => {
+      const input = document.getElementById('new-dish-input');
+      const dish = input.value.trim();
+      if (!dish) return;
+      if (state.menu.some((d) => d.toLowerCase() === dish.toLowerCase())) {
+        showToast('Questo piatto è già presente!');
+        return;
+      }
+      state.menu.push(dish);
+      input.value = '';
+      saveState();
+      renderMenuEditor();
+      renderGuestDishes();
+      showToast(`"${dish}" aggiunto al menu!`);
+    });
+
+    // Copia riepilogo per WhatsApp
+    document.getElementById('btn-copy-whatsapp').addEventListener('click', () => {
+      const si = state.responses.filter((r) => r.presence === 'si');
+      const forse = state.responses.filter((r) => r.presence === 'forse');
+
+      let text = `🍝 *A TAVOLA DALLA NONNA* 🍝\n\n`;
+      text += `✅ Confermati: *${si.length}*\n`;
+      text += `🤔 Forse: *${forse.length}*\n\n`;
+
+      const counts = {};
+      state.responses.forEach((r) => {
+        if (r.presence === 'no') return;
+        (r.dishes || []).forEach((d) => (counts[d] = (counts[d] || 0) + 1));
+      });
+      const ranked = Object.entries(counts).sort((a, b) => b[1] - a[1]);
+
+      if (ranked.length > 0) {
+        text += `🏆 *Piatti più richiesti:*\n`;
+        ranked.forEach(([d, c]) => {
+          text += `• ${d}: ${c}\n`;
+        });
+        text += `\n`;
+      }
+
+      text += `👥 *Partecipanti:*\n`;
+      state.responses.forEach((r) => {
+        const icon = r.presence === 'si' ? '✅' : r.presence === 'forse' ? '🤔' : '❌';
+        const dishes = r.dishes && r.dishes.length ? ` (${r.dishes.join(', ')})` : '';
+        const note = r.notes ? ` — Nota: ${r.notes}` : '';
+        text += `${icon} ${r.name}${dishes}${note}\n`;
+      });
+
+      // Fallback sicuro con document.execCommand('copy')
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('📋 Riepilogo copiato! Incollalo su WhatsApp.');
+      } catch (e) {
+        showToast('Impossibile copiare automaticamente.');
+      }
+      document.body.removeChild(ta);
+    });
+
+    // Reset tutto per un nuovo pranzo
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      openDialog({
+        icon: '🗑️',
+        title: 'Iniziare un nuovo pranzo?',
+        message: 'Tutte le risposte attuali verranno cancellate. I piatti del menu resteranno salvati.',
+        buttons: [
+          {
+            label: 'Annulla',
+            className: 'flex-1 py-3 rounded-2xl border-2 border-testo/20 font-bold text-lg text-testo',
+          },
+          {
+            label: 'Sì, svuota tutto',
+            className: 'flex-1 py-3 rounded-2xl bg-terracotta hover:bg-terracottaScuro text-white font-bold text-lg',
+            onClick: () => {
+              state.responses = [];
+              saveState();
+              renderNonnaDashboard();
+              showToast('Pronto per un nuovo pranzo!');
+            },
+          },
+        ],
+      });
+    });
+
+    // Cambia PIN
+    document.getElementById('btn-change-pin').addEventListener('click', () => {
+      openDialog({
+        icon: '🔑',
+        title: 'Cambia il PIN',
+        message: 'Inserisci il nuovo PIN numerico (es. 4 cifre):',
+        showInput: true,
+        inputValue: state.pin,
+        buttons: [
+          {
+            label: 'Annulla',
+            className: 'flex-1 py-3 rounded-2xl border-2 border-testo/20 font-bold text-lg text-testo',
+          },
+          {
+            label: 'Salva PIN',
+            className: 'flex-1 py-3 rounded-2xl bg-oliva text-white font-bold text-lg',
+            onClick: (val) => {
+              const newPin = String(val || '').trim();
+              if (newPin.length < 3) {
+                showToast('Il PIN deve avere almeno 3 cifre.');
+                return;
+              }
+              state.pin = newPin;
+              saveState();
+              showToast(`Nuovo PIN salvato: ${newPin}`);
+            },
+          },
+        ],
+      });
+    });
+
+    // Esporta dati in file JSON
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pranzo-dalla-nonna-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('📤 File salvato! Invialo su WhatsApp per spostarlo.');
+    });
+
+    // Importa dati da file JSON
+    document.getElementById('input-import-json').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (!Array.isArray(imported.responses) || !Array.isArray(imported.menu)) {
+            throw new Error('Formato non valido');
+          }
+          state = {
+            pin: imported.pin ? String(imported.pin) : state.pin,
+            menu: imported.menu,
+            responses: imported.responses,
+          };
+          saveState();
+          renderGuestDishes();
+          renderNonnaDashboard();
+          showToast('📥 Dati caricati con successo!');
+        } catch (err) {
+          showToast('Errore: il file non è valido.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // Avvio iniziale
+    renderGuestDishes();
+  </script>
+</body>
+</html>

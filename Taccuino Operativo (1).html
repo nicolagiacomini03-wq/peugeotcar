@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="it"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Taccuino Operativo</title>
+<meta name="claude:search" content="Taccuino digitale e pianificatore giornaliero in italiano. Si annotano attività con cosa fare, quando e come farlo, con priorità, inbox, obiettivi e vista settimanale. Ha l’aspetto di un quaderno a righe, con tema chiaro e scuro.">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f3f6f5;--paper:#fff;--ink:#17263a;--mut:#5d6b7a;--line:#d5dee2;--pen:#2148c0;--margin:#d9586a;--hi:#ffe66b55;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101720;--paper:#172230;--ink:#e6edf3;--mut:#9aa9b8;--line:#2c3b4c;--pen:#8fabff;--margin:#c96272;--hi:#e6c84a30}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101720;--paper:#172230;--ink:#e6edf3;--mut:#9aa9b8;--line:#2c3b4c;--pen:#8fabff;--margin:#c96272;--hi:#e6c84a30}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Instrument Sans',system-ui,sans-serif}
+.wrap{max-width:880px;margin:auto;padding:20px 16px 90px}
+h1,h2,h3{font-family:'Source Serif 4',Georgia,serif;line-height:1.2;margin:0}
+h1{font-size:2rem}h2{font-size:1.25rem;margin:28px 0 10px}
+.top,.row,nav{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.top{justify-content:space-between}
+nav{border-bottom:1px solid var(--line);margin:16px 0}
+nav a{padding:8px 10px;color:var(--mut);text-decoration:none;border-bottom:3px solid transparent}
+nav a.on{color:var(--ink);border-color:var(--pen);font-weight:700}
+input,select,textarea,button{font:inherit;color:inherit;background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:6px 9px;max-width:100%}
+button{cursor:pointer}button.go{background:var(--pen);color:var(--paper);border-color:var(--pen);font-weight:700}
+:focus-visible{outline:2px solid var(--pen);outline-offset:2px}
+.quick{display:flex;gap:8px}.quick input{flex:1;min-width:0;padding:12px}
+small,.mut{color:var(--mut)}
+.sheet{background:var(--paper);border:1px solid var(--line);border-radius:4px 12px 12px 4px}
+.task{display:grid;grid-template-columns:72px 1fr;border-bottom:1px solid var(--line)}.task:last-child{border:0}
+.when{border-right:2px solid var(--margin);padding:12px 8px;text-align:right;font-weight:500;font-size:.85rem}
+.body{padding:8px 10px;min-width:0}
+.line{display:flex;gap:6px;align-items:center}
+.title{flex:1;min-width:0;border-color:transparent;background:transparent;font-weight:500;font-size:1.02rem}
+.done .title{text-decoration:line-through;color:var(--mut)}
+.st{width:92px;flex:none;font-size:.8rem}.s1{border-color:var(--pen);color:var(--pen);font-weight:700}
+.prio .title{background:linear-gradient(transparent 55%,var(--hi) 55%)}
+.how{margin:8px 0 4px;font:1.08rem/1.75 'Source Serif 4',Georgia,serif;max-width:65ch;overflow-wrap:anywhere}
+.how label{display:flex;gap:10px;align-items:baseline}.how input{accent-color:var(--pen);flex:none}
+.how .ok{background:var(--hi);padding:4px 8px;border-radius:4px}.how a{color:var(--pen)}
+textarea{width:100%;min-height:130px;font:1.05rem/1.7 'Source Serif 4',Georgia,serif}
+.meta{font-size:.82rem;color:var(--mut)}
+progress{width:100%;height:8px;accent-color:var(--pen)}.over{accent-color:var(--margin)}
+.card{padding:14px;margin-bottom:12px}
+.day{margin-bottom:10px;padding:10px 12px}.day.now{border-color:var(--pen);border-width:2px}
+.chip{display:flex;gap:6px;align-items:center;padding:5px 0;border-top:1px dashed var(--line);cursor:grab}.chip span{flex:1}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(14px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:8px;display:none;white-space:nowrap}
+@media(max-width:560px){.task{grid-template-columns:54px 1fr}.line{flex-wrap:wrap}.title{flex-basis:100%}}
+</style></head><body>
+<div class="wrap">
+<header class="top"><h1>Taccuino Operativo</h1><div class="row"><button data-a="theme">Cambia tema</button></div></header>
+<nav id="nav"></nav>
+<form class="quick" id="quick"><input id="q" autocomplete="off" aria-label="Aggiunta rapida"><button class="go">Aggiungi</button></form>
+<small id="help"></small>
+<main id="main"></main>
+<p class="row" style="margin-top:40px"><button data-a="demo">Ripristina dati demo</button><button data-a="clear">Svuota tutto</button><small>Salvato automaticamente in questo browser.</small></p>
+</div>
+<div id="toast" role="status"></div>
+<script>
+const $=s=>document.querySelector(s),KEY='taccuino-v1';
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const add=(s,n)=>{const d=new Date(s+'T12:00');d.setDate(d.getDate()+n);return iso(d)};
+const fmt=(s,o={weekday:'short',day:'numeric',month:'short'})=>new Date(s+'T12:00').toLocaleDateString('it-IT',o);
+const today=()=>iso(new Date()),uid=()=>Math.random().toString(36).slice(2,9);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const monday=s=>add(s,-((new Date(s+'T12:00').getDay()+6)%7));
+const SL={mattina:'Mattina',pomeriggio:'Pomeriggio',sera:'Sera','':'Quando vuoi'},ST=['Da fare','In corso','Fatta'];
+const task=o=>({id:uid(),t:'',date:today(),slot:'',time:'',dur:30,how:'',st:0,goal:'',prio:false,...o});
+function demo(){const d=today();return{cap:360,goals:[
+{id:'g1',t:'Lanciare il nuovo sito dello studio',due:add(d,30),pc:45},
+{id:'g2',t:'Correre 10 km senza fermarsi',due:add(d,75),pc:30},
+{id:'g3',t:'Mettere in ordine la contabilità',due:add(d,15),pc:60}],
+tasks:[
+task({t:'Scrivere i testi della pagina “Servizi”',time:'09:00',slot:'mattina',dur:90,goal:'g1',prio:true,st:1,how:'[x] Rileggere gli appunti dell’ultima riunione\n[] Una frase chiara per ogni servizio\n[] Aggiungere un invito a contattarci\nFatto bene: un cliente capisce cosa offriamo in 30 secondi.'}),
+task({t:'Inviare le fatture del mese',time:'11:30',slot:'mattina',dur:30,goal:'g3',prio:true,how:'[] Esportare le ore dal foglio\n[] Controllare partita IVA e scadenze\n[] Spedire via PEC\nFatto bene: ricevute di consegna archiviate.'}),
+task({t:'Corsa leggera',time:'18:30',slot:'sera',dur:40,goal:'g2',prio:true,how:'5 min di camminata, 30 min a ritmo da conversazione, 5 min di defaticamento.'}),
+task({t:'Rispondere alle email in sospeso',slot:'pomeriggio',dur:25,how:'Timer di 25 minuti. Se serve meno di 2 minuti, rispondere subito.'}),
+task({t:'Scegliere le foto per il sito',date:add(d,1),slot:'pomeriggio',dur:45,goal:'g1',how:'[] Selezionare 8 scatti\n[] Ridimensionare a 1600 px'}),
+task({t:'Riordinare le ricevute',date:add(d,2),slot:'mattina',dur:30,goal:'g3'}),
+task({t:'Ripetute: 6 × 400 m',date:add(d,3),slot:'sera',dur:45,goal:'g2',how:'Recupero di 90 secondi tra una ripetuta e l’altra.'})],
+inbox:[{id:uid(),t:'Idea: newsletter mensile per i clienti',how:'Un caso concreto, un consiglio, una scadenza utile.'},{id:uid(),t:'Come fare il backup del portatile',how:'[] Collegare il disco esterno\n[] Avviare la copia\n[] Aprire un file a caso per verificare'},{id:uid(),t:'Prenotare il tagliando dell’auto',how:''}]}}
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.tasks)S=demo();
+let day=today(),week=monday(day),open={},edit={},plan={},undo;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('Impossibile salvare in questo browser')}};
+const find=id=>[...S.tasks,...S.inbox,...S.goals].find(x=>x.id===id);
+function toast(m,u){const t=$('#toast');t.innerHTML=esc(m)+(u?' <button data-a="undo">Annulla</button>':'');t.style.display='block';clearTimeout(t.h);t.h=setTimeout(()=>t.style.display='none',6000)}
+const snap=m=>{undo=JSON.stringify(S);toast(m,true)};
+const opts=(o,v)=>Object.entries(o).map(([k,l])=>`<option value="${k}"${k==v?' selected':''}>${esc(l)}</option>`).join('');
+const sel=(x,f,o,l)=>`<select data-id="${x.id}" data-f="${f}" aria-label="${l}">${opts(o,x[f])}</select>`;
+const inp=(x,f,type,l,cls='')=>`<input type="${type}" class="${cls}" data-id="${x.id}" data-f="${f}" value="${esc(x[f])}" aria-label="${l}" placeholder="${l}">`;
+const btn=(a,id,l,cls='')=>`<button data-a="${a}" data-id="${id}" class="${cls}">${l}</button>`;
+const rich=s=>esc(s).replace(/https?:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+function how(x){
+ if(edit[x.id]||!x.how)return `<textarea data-id="${x.id}" data-f="how" aria-label="Come farlo" placeholder="Passi, risorse, link.&#10;[] inizia una riga per creare una casella&#10;Fatto bene: …">${esc(x.how)}</textarea>${btn('edit',x.id,'Fine')}`;
+ return `<div class="how">${x.how.split('\n').map((l,i)=>{const m=l.match(/^\s*(?:-\s*)?\[( |x)?\]\s*(.*)/i);
+ if(m)return `<label><input type="checkbox" data-step="${i}" data-id="${x.id}"${m[1]=='x'?' checked':''}><span>${rich(m[2])}</span></label>`;
+ return `<div class="${/^fatto bene/i.test(l)?'ok':''}">${rich(l)||'&nbsp;'}</div>`}).join('')}</div>${btn('edit',x.id,'Modifica il metodo')}`}
+const goals=()=>Object.fromEntries([['','Nessun obiettivo'],...S.goals.map(g=>[g.id,g.t])]);
+function row(x){const o=open[x.id],steps=x.how.match(/^\s*(-\s*)?\[( |x)?\]/gim),g=find(x.goal);
+ return `<article class="task ${x.st==2?'done':''} ${x.prio?'prio':''}"><div class="when">${esc(x.time)||SL[x.slot].replace('Pomeriggio','Pom.').replace('Quando vuoi','Libera')}<br><small>${+x.dur} min</small></div><div class="body">
+ <div class="line">${inp(x,'t','text','Cosa fare','title')}<button class="st s${x.st}" data-a="st" data-id="${x.id}">${ST[x.st]}</button><button data-a="prio" data-id="${x.id}" aria-label="Priorità" aria-pressed="${x.prio}">${x.prio?'★':'☆'}</button><button data-a="open" data-id="${x.id}" aria-expanded="${!!o}">Come procedere ${o?'▴':'▾'}</button></div>
+ <div class="meta">${g?'Obiettivo: '+esc(g.t):''} ${steps?` (${steps.filter(s=>/x/i.test(s)).length}/${steps.length} passi)`:''}</div>
+ ${o?`${how(x)}<div class="row" style="margin:10px 0">${inp(x,'date','date','Data')}${sel(x,'slot',SL,'Momento')}${inp(x,'time','time','Orario')}${inp(x,'dur','number','Minuti')}${sel(x,'goal',goals(),'Obiettivo')}${btn('tom',x.id,'Sposta a domani')}${btn('del',x.id,'Elimina')}</div>`:''}</div></article>`}
+const order=x=>x.time||{mattina:'08:99',pomeriggio:'14:99',sera:'19:99','':'99'}[x.slot];
+const sorted=a=>a.sort((a,b)=>order(a).localeCompare(order(b)));
+const list=(a,empty)=>a.length?`<div class="sheet">${a.map(row).join('')}</div>`:`<p class="mut">${empty}</p>`;
+const views={
+oggi(){const a=sorted(S.tasks.filter(x=>x.date==day)),m=a.reduce((s,x)=>s+ +x.dur,0),late=S.tasks.filter(x=>x.date<today()&&x.st<2),P=a.filter(x=>x.prio);
+ return `<div class="row" style="margin-top:20px">${btn('day','-1','‹')}<h2 style="margin:0">${day==today()?'Oggi, ':''}${fmt(day,{weekday:'long',day:'numeric',month:'long'})}</h2>${btn('day','1','›')}${day!=today()?btn('day','0','Torna a oggi'):''}</div>
+ <p>Pianificati <b>${(m/60).toFixed(1).replace('.',',')} h</b> su <input type="number" min="1" max="16" step="0.5" value="${S.cap/60}" id="cap" style="width:70px" aria-label="Ore disponibili"> disponibili. ${m>S.cap?'<b>Giornata sovraccarica: sposta qualcosa.</b>':'Restano '+(S.cap-m)+' min.'}</p><progress class="${m>S.cap?'over':''}" value="${m}" max="${S.cap}"></progress>
+ ${late.length&&day==today()?`<p class="row">${late.length} attività dei giorni scorsi ti aspettano. ${btn('late','','Portale a oggi')}</p>`:''}
+ <h2>Priorità (${P.length}/3)</h2>${list(P,'Scegli fino a 3 attività con la stella ☆.')}
+ <h2>Il resto della giornata</h2>${list(a.filter(x=>!x.prio),'Nessun’altra attività. Scrivila qui sopra.')}`},
+taccuino(){return `<h2>Da smistare (${S.inbox.length})</h2>${S.inbox.map(x=>`<div class="sheet card">${inp(x,'t','text','Nota','title')}${how(x)}<div class="row" style="margin-top:8px">${plan[x.id]?`${inp(plan[x.id],'date','date','Data').replace(/data-id="[^"]*"/,`data-plan="${x.id}"`)}<select data-plan="${x.id}" data-f="slot" aria-label="Momento">${opts(SL,plan[x.id].slot)}</select><input type="number" data-plan="${x.id}" data-f="dur" value="${plan[x.id].dur}" aria-label="Minuti" style="width:80px">${btn('confirm',x.id,'Conferma','go')}`:btn('plan',x.id,'Pianifica','go')}${btn('del',x.id,'Elimina')}</div></div>`).join('')||'<p class="mut">Inbox vuota. Appunta qui sopra ciò che ti passa per la testa.</p>'}`},
+obiettivi(){return `<h2>Obiettivi</h2>${S.goals.map(g=>{const all=S.tasks.filter(x=>x.goal==g.id),w=all.filter(x=>x.date>=monday(today())&&x.date<=add(monday(today()),6)).sort((a,b)=>a.date.localeCompare(b.date));
+ return `<div class="sheet card">${inp(g,'t','text','Obiettivo','title')}<div class="row">Scadenza ${inp(g,'due','date','Scadenza')}<label>Avanzamento <input type="range" step="5" data-id="${g.id}" data-f="pc" value="${g.pc}"> <b>${g.pc}%</b></label></div><progress value="${g.pc}" max="100"></progress><p class="meta">${all.filter(x=>x.st==2).length} di ${all.length} attività collegate completate</p><h3>Questa settimana</h3>${w.map(x=>`<div>${x.st==2?'✓':'○'} ${fmt(x.date)}: ${esc(x.t)}</div>`).join('')||'<p class="mut">Nessuna azione in programma: aggiungine una.</p>'}<div class="row" style="margin-top:8px">${btn('gtask',g.id,'Aggiungi un’azione oggi')}${btn('del',g.id,'Elimina obiettivo')}</div></div>`}).join('')}`},
+settimana(){return `<div class="row" style="margin-top:20px">${btn('wk','-7','‹')}<h2 style="margin:0">Settimana dal ${fmt(week,{day:'numeric',month:'long'})}</h2>${btn('wk','7','›')}</div><p class="mut">Trascina un’attività o usa le frecce. I piani possono cambiare.</p>${[0,1,2,3,4,5,6].map(i=>{const d=add(week,i),a=sorted(S.tasks.filter(x=>x.date==d));return `<section class="sheet day ${d==today()?'now':''}" data-day="${d}"><div class="top"><h3>${fmt(d,{weekday:'long',day:'numeric'})}</h3><small>${a.reduce((s,x)=>s+ +x.dur,0)} min</small></div>${a.map(x=>`<div class="chip" draggable="true" data-drag="${x.id}"><span>${x.st==2?'✓ ':''}${esc(x.t)}</span><button data-a="mv" data-id="${x.id}" data-n="-1" aria-label="Giorno prima">‹</button><button data-a="mv" data-id="${x.id}" data-n="1" aria-label="Giorno dopo">›</button></div>`).join('')}</section>`}).join('')}`}};
+const route=()=>views[location.hash.slice(1)]?location.hash.slice(1):'oggi';
+function render(){const r=route(),f=document.activeElement,k=f&&f.dataset.f&&`[data-id="${f.dataset.id}"][data-f="${f.dataset.f}"]`;
+ $('#nav').innerHTML=Object.keys(views).map(v=>`<a href="#${v}" class="${v==r?'on':''}">${v[0].toUpperCase()+v.slice(1)}${v=='taccuino'?` (${S.inbox.length})`:''}</a>`).join('');
+ $('#q').placeholder={oggi:'Chiamare Anna 15:00 20m !',taccuino:'Appunta al volo…',obiettivi:'Nuovo obiettivo…',settimana:'Preparare riunione domani mattina 1h'}[r];
+ $('#help').textContent=r=='oggi'||r=='settimana'?'Scorciatoie: 15:00, 30m o 1h, mattina / pomeriggio / sera, domani, ! per la priorità. Premi / per scrivere.':'Premi Invio per salvare.';
+ $('#main').innerHTML=views[r]();if(k)$(k)?.focus()}
+const commit=()=>{save();render()};
+$('#quick').onsubmit=e=>{e.preventDefault();let s=$('#q').value.trim();if(!s)return;const r=route();
+ if(r=='taccuino')S.inbox.unshift({id:uid(),t:s,how:''});
+ else if(r=='obiettivi')S.goals.push({id:uid(),t:s,due:add(today(),30),pc:0});
+ else{const o={date:r=='oggi'?day:today()};const take=(re,fn)=>{s=s.replace(re,(...m)=>{fn(...m);return ' '})};
+  take(/(^|\s)([01]?\d|2[0-3]):([0-5]\d)(?=\s|$)/,(_,a,h,m)=>{o.time=h.padStart(2,'0')+':'+m;o.slot=h<13?'mattina':h<18?'pomeriggio':'sera'});
+  take(/(^|\s)(\d+)\s?(m|min|h)(?=\s|$)/i,(_,a,n,u)=>o.dur=u=='h'?n*60:+n);
+  take(/(^|\s)(mattina|pomeriggio|sera)(?=\s|$)/i,(_,a,v)=>o.slot=v.toLowerCase());
+  take(/(^|\s)domani(?=\s|$)/i,()=>o.date=add(today(),1));
+  take(/(^|\s)!(?=\s|$)/,()=>o.prio=S.tasks.filter(x=>x.date==o.date&&x.prio).length<3);
+  o.t=s.replace(/\s+/g,' ').trim()||'Nuova attività';const n=task(o);S.tasks.push(n);open[n.id]=true;toast('Aggiunta per '+fmt(o.date))}
+ $('#q').value='';commit();$('#q').focus()};
+let armed;
+document.onclick=e=>{const b=e.target.closest('[data-a]');if(!b)return;const{a,id}=b.dataset,x=find(id);
+ if(a=='theme'){const R=document.documentElement,dark=R.dataset.theme?R.dataset.theme=='dark':matchMedia('(prefers-color-scheme:dark)').matches;R.dataset.theme=dark?'light':'dark';try{localStorage.setItem(KEY+'t',R.dataset.theme)}catch(e){}return}
+ if(a=='demo'||a=='clear'){if(armed!=a){armed=a;toast('Premi di nuovo per confermare');return}armed=null;snap(a=='demo'?'Dati demo ripristinati':'Taccuino svuotato');S=a=='demo'?demo():{cap:360,goals:[],tasks:[],inbox:[]}}
+ else if(a=='undo'){S=JSON.parse(undo);$('#toast').style.display='none'}
+ else if(a=='open')open[id]=!open[id];
+ else if(a=='edit')edit[id]=!edit[id]&&!!x.how;
+ else if(a=='st')x.st=(x.st+1)%3;
+ else if(a=='prio'){if(!x.prio&&S.tasks.filter(t=>t.date==x.date&&t.prio).length>=3)return toast('Hai già 3 priorità per questo giorno');x.prio=!x.prio}
+ else if(a=='tom'){snap('Spostata a domani');const t=find(id);t.date=add(today(),1);t.prio=false}
+ else if(a=='mv'){x.date=add(x.date,+b.dataset.n);x.prio=false}
+ else if(a=='del'){snap('Eliminato');for(const k of['tasks','inbox','goals'])S[k]=S[k].filter(t=>t.id!=id);S.tasks.forEach(t=>{if(t.goal==id)t.goal=''})}
+ else if(a=='day')day=+id?add(day,+id):today();
+ else if(a=='wk')week=add(week,+id);
+ else if(a=='late')S.tasks.forEach(t=>{if(t.date<today()&&t.st<2){t.date=today();t.prio=false}});
+ else if(a=='plan')plan[id]={date:today(),slot:'mattina',dur:30};
+ else if(a=='confirm'){S.tasks.push(task({t:x.t,how:x.how,...plan[id]}));S.inbox=S.inbox.filter(t=>t!=x);toast('Attività programmata per '+fmt(plan[id].date));delete plan[id]}
+ else if(a=='gtask'){const n=task({t:'Nuova azione',goal:id});S.tasks.push(n);open[n.id]=true;day=today();location.hash='oggi'}
+ commit()};
+document.oninput=e=>{const{id,f,plan:p}=e.target.dataset,v=e.target.value;
+ if(p){plan[p][f]=v;return}const x=id&&find(id);if(!x||!['t','how'].includes(f))return;x[f]=v;if(f=='how')edit[id]=true;save()};
+document.onchange=e=>{const el=e.target,{id,f,step}=el.dataset,v=el.value;
+ if(el.id=='cap'){S.cap=Math.max(1,+v||6)*60;return commit()}
+ const x=id&&find(id);if(!x)return;
+ if(step!=null){const l=x.how.split('\n');l[step]=l[step].replace(/\[( |x)?\]/i,el.checked?'[x]':'[]');x.how=l.join('\n')}
+ else if(f=='t'||f=='how')return;
+ else if((f=='date'||f=='due')&&!(v>'2000'))return;
+ else{x[f]=f=='dur'||f=='pc'?Math.max(0,+v):v;if(f=='date')x.prio=false}
+ commit()};
+document.onkeydown=e=>{if(e.key=='/'&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();$('#q').focus()}if(e.key=='Enter'&&e.target.classList.contains('title'))e.target.blur()};
+document.ondragstart=e=>e.target.dataset?.drag&&e.dataTransfer.setData('text',e.target.dataset.drag);
+document.ondragover=e=>e.target.closest?.('[data-day]')&&e.preventDefault();
+document.ondrop=e=>{const d=e.target.closest('[data-day]'),x=d&&find(e.dataTransfer.getData('text'));if(x){e.preventDefault();x.date=d.dataset.day;x.prio=false;commit()}};
+onhashchange=render;
+try{const t=localStorage.getItem(KEY+'t');if(t)document.documentElement.dataset.theme=t}catch(e){}
+render();
+</script></body></html>
