@@ -1,0 +1,1652 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pallavolo Match</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #0b1120;
+      font-family: 'Inter', sans-serif;
+      color: #f8fafc;
+    }
+
+    #game-wrapper {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #1e293b 0%, #090d16 100%);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .scoreboard-glow {
+      box-shadow: 0 10px 32px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    }
+
+    .btn-game {
+      transition: transform 0.1s ease, filter 0.15s ease, background-color 0.15s ease;
+    }
+    .btn-game:active {
+      transform: scale(0.95);
+    }
+
+    .touch-btn {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      touch-action: none;
+    }
+    .touch-btn:active, .touch-btn.pressed {
+      background: rgba(255, 255, 255, 0.28);
+      transform: scale(0.92);
+    }
+
+    .option-pill.active {
+      background: linear-gradient(135deg, #f59e0b 0%, #ea580c 100%);
+      color: #fff;
+      border-color: #fbbf24;
+      box-shadow: 0 4px 14px rgba(245, 158, 11, 0.35);
+    }
+
+    @keyframes popBanner {
+      0% { transform: translate(-50%, -50%) scale(0.55); opacity: 0; }
+      18% { transform: translate(-50%, -50%) scale(1.08); opacity: 1; }
+      78% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(0.92); opacity: 0; }
+    }
+    .animate-banner {
+      animation: popBanner 1.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrapper">
+    <!-- Canvas di gioco full-viewport -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- HUD superiore con tabellone -->
+    <header class="pointer-events-none fixed top-0 left-0 right-0 z-20 flex items-start justify-between px-3 sm:px-5 pt-2.5 sm:pt-3">
+      <!-- Sinistra: Menu & Pausa -->
+      <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+        <button id="btn-home" type="button" title="Menu principale" class="btn-game flex items-center gap-1.5 rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-white/15 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-bold text-slate-200 shadow-lg backdrop-blur-md">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10.5L12 3l9 7.5M5 9.5V20a1 1 0 001 1h4.5v-6h3v6H18a1 1 0 001-1V9.5"/>
+          </svg>
+          <span class="hidden sm:inline">Menu</span>
+        </button>
+        <button id="btn-pause" type="button" title="Pausa (P)" class="btn-game flex items-center justify-center rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-white/15 w-9 h-9 sm:w-10 sm:h-10 text-slate-200 shadow-lg backdrop-blur-md">
+          <svg id="icon-pause" class="w-4 h-4 sm:w-5 sm:h-5" fill="currentColor" viewBox="0 0 24 24">
+            <rect x="6" y="4" width="4" height="16" rx="1"/>
+            <rect x="14" y="4" width="4" height="16" rx="1"/>
+          </svg>
+          <svg id="icon-play" class="w-4 h-4 sm:w-5 sm:h-5 hidden text-amber-400" fill="currentColor" viewBox="0 0 24 24">
+            <path d="M6 4l15 8-15 8V4z"/>
+          </svg>
+        </button>
+        <button id="btn-restart" type="button" title="Ricomincia (R)" class="btn-game flex items-center justify-center rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-white/15 w-9 h-9 sm:w-10 sm:h-10 text-slate-200 shadow-lg backdrop-blur-md">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h5M20 12a8 8 0 11-2.34-5.66L20 9"/>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Tabellone Centrale -->
+      <div class="scoreboard-glow flex items-center gap-2 sm:gap-4 rounded-2xl bg-slate-950/92 border border-white/15 px-3 sm:px-5 py-1.5 sm:py-2 backdrop-blur-md">
+        <!-- Squadra Rossa -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div class="flex flex-col items-end">
+            <div class="flex items-center gap-1.5">
+              <span id="serve-red" class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24] opacity-0 transition-opacity" title="Battuta Rossa"></span>
+              <span class="text-[10px] sm:text-xs font-extrabold tracking-wider text-rose-400 uppercase">Rossi</span>
+            </div>
+            <!-- 3 pallini tocchi -->
+            <div id="touches-red" class="flex items-center gap-1 mt-1" title="Tocchi squadra Rossa">
+              <span class="w-2 h-2 rounded-full bg-slate-700 transition-colors"></span>
+              <span class="w-2 h-2 rounded-full bg-slate-700 transition-colors"></span>
+              <span class="w-2 h-2 rounded-full bg-slate-700 transition-colors"></span>
+            </div>
+          </div>
+          <div id="score-red" class="min-w-[2.1rem] sm:min-w-[2.7rem] text-center text-2xl sm:text-4xl font-black tabular-nums text-white bg-gradient-to-b from-rose-500 to-rose-700 rounded-xl px-2 py-0.5 border border-rose-300/30 shadow-inner">
+            0
+          </div>
+        </div>
+
+        <!-- Target -->
+        <div class="flex flex-col items-center px-1 sm:px-2">
+          <span class="text-[9px] sm:text-[10px] font-bold tracking-widest text-slate-400 uppercase">A</span>
+          <span id="hud-target" class="text-xs sm:text-sm font-black text-amber-400 tabular-nums">15</span>
+        </div>
+
+        <!-- Squadra Blu -->
+        <div class="flex items-center gap-2 sm:gap-3">
+          <div id="score-blue" class="min-w-[2.1rem] sm:min-w-[2.7rem] text-center text-2xl sm:text-4xl font-black tabular-nums text-white bg-gradient-to-b from-sky-500 to-sky-700 rounded-xl px-2 py-0.5 border border-sky-300/30 shadow-inner">
+            0
+          </div>
+          <div class="flex flex-col items-start">
+            <div class="flex items-center gap-1.5">
+              <span class="text-[10px] sm:text-xs font-extrabold tracking-wider text-sky-400 uppercase">Blu</span>
+              <span id="serve-blue" class="w-2.5 h-2.5 rounded-full bg-amber-400 shadow-[0_0_8px_#fbbf24] opacity-0 transition-opacity" title="Battuta Blu"></span>
+            </div>
+            <!-- 3 pallini tocchi -->
+            <div id="touches-blue" class="flex items-center gap-1 mt-1" title="Tocchi squadra Blu">
+              <span class="w-2 h-2 rounded-full bg-slate-700 transition-colors"></span>
+              <span class="w-2 h-2 rounded-full bg-slate-700 transition-colors"></span>
+              <span class="w-2 h-2 rounded-full bg-slate-700 transition-colors"></span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Destra: Audio -->
+      <button id="btn-mute" type="button" title="Audio" class="pointer-events-auto btn-game flex items-center justify-center rounded-xl bg-slate-900/85 hover:bg-slate-800 border border-white/15 w-9 h-9 sm:w-10 sm:h-10 text-slate-200 shadow-lg backdrop-blur-md">
+        <svg id="icon-sound-on" class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/>
+        </svg>
+        <svg id="icon-sound-off" class="w-4 h-4 sm:w-5 sm:h-5 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"/>
+          <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Banner dinamici (+1 ROSSI!, SCHIACCIATA!, FALLO!, ecc.) -->
+    <div id="banner-container" class="pointer-events-none fixed inset-0 z-20 overflow-hidden"></div>
+
+    <!-- Controlli Touch (sempre visibili su mobile, discreti su desktop) -->
+    <div id="touch-controls" class="pointer-events-none fixed bottom-2.5 left-0 right-0 z-20 flex items-end justify-between px-3 sm:px-5">
+      <!-- Controlli Rossi -->
+      <div class="pointer-events-auto flex items-center gap-1.5 sm:gap-2">
+        <button data-control="red-left" type="button" class="touch-btn w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center text-rose-300 shadow-lg" aria-label="Sposta sinistra">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <button data-control="red-right" type="button" class="touch-btn w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center text-rose-300 shadow-lg" aria-label="Sposta destra">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+        <button data-control="red-jump" type="button" class="touch-btn w-12 h-11 sm:w-13 sm:h-12 rounded-2xl flex items-center justify-center text-amber-300 border-amber-400/40 shadow-lg ml-0.5" aria-label="Salta">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+        </button>
+        <button data-control="red-smash" type="button" class="touch-btn px-3 h-11 sm:h-12 rounded-2xl flex items-center justify-center text-[11px] font-black uppercase tracking-wide text-white bg-rose-600/80 border-rose-300/50 shadow-lg" aria-label="Schiaccia">
+          ⚡
+        </button>
+      </div>
+
+      <!-- Legenda tasti compatta desktop -->
+      <div id="key-hints" class="hidden lg:flex items-center gap-3 rounded-xl bg-slate-950/65 border border-white/10 px-3 py-1.5 text-[11px] font-semibold text-slate-300 backdrop-blur-sm">
+        <span id="hint-red"><strong class="text-rose-400">Rossi:</strong> A/D · W Salta · Spazio Schiaccia</span>
+        <span class="text-slate-600">|</span>
+        <span id="hint-blue"><strong class="text-sky-400">Blu:</strong> IA</span>
+        <span class="text-slate-600">|</span>
+        <span class="text-slate-400">P Pausa · R Reset</span>
+      </div>
+
+      <!-- Controlli Blu (solo in 2 Giocatori) -->
+      <div id="touch-blue-group" class="pointer-events-auto hidden items-center gap-1.5 sm:gap-2">
+        <button data-control="blue-smash" type="button" class="touch-btn px-3 h-11 sm:h-12 rounded-2xl flex items-center justify-center text-[11px] font-black uppercase tracking-wide text-white bg-sky-600/80 border-sky-300/50 shadow-lg" aria-label="Schiaccia Blu">
+          ⚡
+        </button>
+        <button data-control="blue-jump" type="button" class="touch-btn w-12 h-11 sm:w-13 sm:h-12 rounded-2xl flex items-center justify-center text-amber-300 border-amber-400/40 shadow-lg mr-0.5" aria-label="Salta Blu">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/></svg>
+        </button>
+        <button data-control="blue-left" type="button" class="touch-btn w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center text-sky-300 shadow-lg" aria-label="Blu sinistra">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        </button>
+        <button data-control="blue-right" type="button" class="touch-btn w-11 h-11 sm:w-12 sm:h-12 rounded-2xl flex items-center justify-center text-sky-300 shadow-lg" aria-label="Blu destra">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- OVERLAY PAUSA -->
+    <div id="pause-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/55 backdrop-blur-sm">
+      <div class="w-full max-w-xs rounded-3xl bg-slate-900/95 border border-white/20 p-6 text-center shadow-2xl">
+        <h2 class="text-2xl font-black text-white mb-4">Partita in Pausa</h2>
+        <div class="flex flex-col gap-2.5">
+          <button id="btn-resume" type="button" class="btn-game rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg">Riprendi</button>
+          <button id="btn-pause-restart" type="button" class="btn-game rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 py-2.5 text-sm font-bold text-slate-200">Ricomincia</button>
+          <button id="btn-pause-menu" type="button" class="btn-game rounded-xl bg-slate-800/60 hover:bg-slate-700 border border-white/10 py-2.5 text-sm font-bold text-slate-300">Torna al Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- MENU INIZIALE (sovrapponibile al campo animato) -->
+    <div id="menu-overlay" class="fixed inset-0 z-30 flex items-center justify-center p-3 sm:p-4 bg-slate-950/35 backdrop-blur-[2px]">
+      <div class="w-full max-w-md rounded-3xl bg-slate-900/88 border border-white/15 p-5 sm:p-7 shadow-2xl backdrop-blur-xl">
+        <div class="text-center mb-5">
+          <div class="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-400/35 px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-amber-300 mb-2">
+            2 vs 2 Arcade Indoor
+          </div>
+          <h1 class="text-3xl sm:text-4xl font-black tracking-tight text-white">
+            Pallavolo <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-orange-500">Match</span>
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-300 mt-1">
+            <span class="text-rose-400 font-bold">Squadra Rossa</span> vs <span class="text-sky-400 font-bold">Squadra Blu</span>
+          </p>
+        </div>
+
+        <!-- Modalità -->
+        <div class="mb-3.5">
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Modalità</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-mode="1p" class="option-pill active rounded-xl border border-white/15 bg-slate-800/80 py-2.5 px-2 text-xs sm:text-sm font-bold text-slate-200 transition">
+              1 Giocatore (vs IA)
+            </button>
+            <button type="button" data-mode="2p" class="option-pill rounded-xl border border-white/15 bg-slate-800/80 py-2.5 px-2 text-xs sm:text-sm font-bold text-slate-200 transition">
+              2 Giocatori (Locale)
+            </button>
+          </div>
+        </div>
+
+        <!-- Difficoltà IA -->
+        <div id="ai-diff-section" class="mb-3.5">
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Difficoltà IA</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" data-diff="easy" class="option-pill rounded-xl border border-white/15 bg-slate-800/80 py-2 text-xs sm:text-sm font-bold text-slate-200 transition">Facile</button>
+            <button type="button" data-diff="normal" class="option-pill active rounded-xl border border-white/15 bg-slate-800/80 py-2 text-xs sm:text-sm font-bold text-slate-200 transition">Normale</button>
+            <button type="button" data-diff="hard" class="option-pill rounded-xl border border-white/15 bg-slate-800/80 py-2 text-xs sm:text-sm font-bold text-slate-200 transition">Difficile</button>
+          </div>
+        </div>
+
+        <!-- Punteggio vittoria -->
+        <div class="mb-5">
+          <label class="block text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1.5">Punti vittoria</label>
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" data-target="7" class="option-pill rounded-xl border border-white/15 bg-slate-800/80 py-2 text-xs sm:text-sm font-bold text-slate-200 transition">7</button>
+            <button type="button" data-target="11" class="option-pill rounded-xl border border-white/15 bg-slate-800/80 py-2 text-xs sm:text-sm font-bold text-slate-200 transition">11</button>
+            <button type="button" data-target="15" class="option-pill active rounded-xl border border-white/15 bg-slate-800/80 py-2 text-xs sm:text-sm font-bold text-slate-200 transition">15</button>
+            <button type="button" data-target="25" class="option-pill rounded-xl border border-white/15 bg-slate-800/80 py-2 text-xs sm:text-sm font-bold text-slate-200 transition">25</button>
+          </div>
+        </div>
+
+        <!-- Pulsante Gioca Subito -->
+        <button id="btn-start" type="button" class="btn-game w-full rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:brightness-110 py-3.5 text-base sm:text-lg font-black uppercase tracking-wider text-white shadow-xl shadow-orange-500/30 border border-amber-200/45">
+          Gioca Subito
+        </button>
+
+        <div class="mt-3.5 pt-3 border-t border-white/10 text-center text-[11px] text-slate-400 leading-relaxed">
+          <p><strong class="text-rose-400">G1 Rossi:</strong> A/D muovi · W salta · S/Spazio schiaccia</p>
+          <p><strong class="text-sky-400">G2 Blu:</strong> ←/→ muovi · ↑ salta · ↓/Invio schiaccia</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCHERMATA VITTORIA -->
+    <div id="win-overlay" class="hidden fixed inset-0 z-30 flex items-center justify-center p-4 bg-slate-950/65 backdrop-blur-sm">
+      <div class="w-full max-w-sm rounded-3xl bg-slate-900/95 border border-white/20 p-7 text-center shadow-2xl">
+        <div class="text-5xl mb-2">🏆</div>
+        <h2 id="win-title" class="text-2xl sm:text-3xl font-black text-white mb-1">Squadra Rossa Vince!</h2>
+        <p id="win-subtitle" class="text-sm text-slate-300 mb-5">Partita spettacolare sul parquet!</p>
+
+        <div class="flex items-center justify-center gap-6 bg-slate-950/75 rounded-2xl py-4 px-6 border border-white/10 mb-6">
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-rose-400">Rossi</div>
+            <div id="win-score-red" class="text-4xl font-black tabular-nums text-white">15</div>
+          </div>
+          <div class="text-2xl font-black text-slate-600">-</div>
+          <div>
+            <div class="text-[10px] font-bold uppercase tracking-wider text-sky-400">Blu</div>
+            <div id="win-score-blue" class="text-4xl font-black tabular-nums text-white">11</div>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <button id="btn-rematch" type="button" class="btn-game rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:brightness-110 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg">
+            Rivincita
+          </button>
+          <button id="btn-win-menu" type="button" class="btn-game rounded-xl bg-slate-800 hover:bg-slate-700 border border-white/15 py-3 text-sm font-bold uppercase tracking-wide text-slate-200">
+            Menu
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ============================================================
+      // COSTANTI DI MONDO (Coordinate logiche 1200x680)
+      // ============================================================
+      const WORLD_W = 1200;
+      const WORLD_H = 680;
+      const FLOOR_Y = 582;
+      const COURT_LEFT = 68;
+      const COURT_RIGHT = 1132;
+      const NET_X = WORLD_W / 2; // 600
+      const NET_TOP = 382;
+      const NET_WIDTH = 14;
+      const NET_HALF = NET_WIDTH / 2;
+      const BALL_RADIUS = 20;
+      const PLAYER_HIT_RADIUS = 30;
+      const PLAYER_HIT_OFFSET_Y = 46; // centro collisione parte alta/testa
+
+      // Fisica arcade piacevole e reattiva
+      const BALL_GRAVITY = 1020;     // ~950-1100 px/s²
+      const PLAYER_GRAVITY = 1850;
+      const PLAYER_JUMP_VY = -720;
+      const PLAYER_SPEED_HUMAN = 460;
+      const MAX_TOUCHES = 3;
+      const FIXED_DT = 1 / 120;      // sub-stepping solido per zero tunneling
+
+      // ============================================================
+      // ELEMENTI DOM
+      // ============================================================
+      const canvas = document.getElementById('gameCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const menuOverlay = document.getElementById('menu-overlay');
+      const pauseOverlay = document.getElementById('pause-overlay');
+      const winOverlay = document.getElementById('win-overlay');
+      const aiDiffSection = document.getElementById('ai-diff-section');
+      const touchBlueGroup = document.getElementById('touch-blue-group');
+      const hintRed = document.getElementById('hint-red');
+      const hintBlue = document.getElementById('hint-blue');
+
+      const scoreRedEl = document.getElementById('score-red');
+      const scoreBlueEl = document.getElementById('score-blue');
+      const serveRedEl = document.getElementById('serve-red');
+      const serveBlueEl = document.getElementById('serve-blue');
+      const touchesRedEl = document.getElementById('touches-red');
+      const touchesBlueEl = document.getElementById('touches-blue');
+      const hudTargetEl = document.getElementById('hud-target');
+      const bannerContainer = document.getElementById('banner-container');
+
+      const iconPause = document.getElementById('icon-pause');
+      const iconPlay = document.getElementById('icon-play');
+      const iconSoundOn = document.getElementById('icon-sound-on');
+      const iconSoundOff = document.getElementById('icon-sound-off');
+
+      const winTitleEl = document.getElementById('win-title');
+      const winSubtitleEl = document.getElementById('win-subtitle');
+      const winScoreRedEl = document.getElementById('win-score-red');
+      const winScoreBlueEl = document.getElementById('win-score-blue');
+
+      // ============================================================
+      // AUDIO (Web Audio API sicuro)
+      // ============================================================
+      const Sound = {
+        ctx: null,
+        muted: false,
+        unlock() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              if (AudioCtx) this.ctx = new AudioCtx();
+            }
+            if (this.ctx && this.ctx.state === 'suspended') {
+              this.ctx.resume().catch(() => {});
+            }
+          } catch (_) {}
+        },
+        toggleMute() {
+          this.muted = !this.muted;
+          iconSoundOn.classList.toggle('hidden', this.muted);
+          iconSoundOff.classList.toggle('hidden', !this.muted);
+        },
+        playHit(power = 0.7) {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(195 + power * 65, now);
+          osc.frequency.exponentialRampToValueAtTime(75, now + 0.085);
+          gain.gain.setValueAtTime(0.26 * power, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.1);
+          this._noise(0.04, 1500, 0.08 * power);
+        },
+        playSmash() {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(290, now);
+          osc.frequency.exponentialRampToValueAtTime(52, now + 0.18);
+          gain.gain.setValueAtTime(0.3, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.19);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.2);
+          this._noise(0.09, 920, 0.22);
+        },
+        playBounce() {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(135, now);
+          osc.frequency.exponentialRampToValueAtTime(55, now + 0.12);
+          gain.gain.setValueAtTime(0.2, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.14);
+        },
+        playWhistle() {
+          if (this.muted || !this.ctx) return;
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const lfo = this.ctx.createOscillator();
+          const lfoGain = this.ctx.createGain();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(2600, now);
+          lfo.frequency.setValueAtTime(30, now);
+          lfoGain.gain.setValueAtTime(130, now);
+          lfo.connect(lfoGain);
+          lfoGain.connect(osc.frequency);
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.1, now + 0.025);
+          gain.gain.setValueAtTime(0.1, now + 0.2);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          lfo.start(now);
+          osc.stop(now + 0.34);
+          lfo.stop(now + 0.34);
+        },
+        playCheer() {
+          if (this.muted || !this.ctx) return;
+          this._noise(0.95, 1200, 0.14);
+        },
+        _noise(duration, freq, vol) {
+          const now = this.ctx.currentTime;
+          const len = Math.floor(this.ctx.sampleRate * duration);
+          const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+          const data = buf.getChannelData(0);
+          for (let i = 0; i < len; i++) {
+            const env = Math.sin((i / len) * Math.PI);
+            data[i] = (Math.random() * 2 - 1) * env;
+          }
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(freq, now);
+          filter.Q.setValueAtTime(0.75, now);
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          src.start(now);
+        }
+      };
+
+      // ============================================================
+      // IMPOSTAZIONI E STATO
+      // ============================================================
+      const settings = {
+        mode: '1p',           // '1p' | '2p'
+        difficulty: 'normal', // 'easy' | 'normal' | 'hard'
+        winScore: 15          // 7 | 11 | 15 | 25
+      };
+
+      const state = {
+        screen: 'menu',       // 'menu' | 'playing' | 'pointPause' | 'gameover'
+        paused: false,
+        scoreRed: 0,
+        scoreBlue: 0,
+        servingTeam: 'red',
+        serveActive: false,   // false finché non si batte
+        serveTimer: 0,        // timer automatico IA per battuta (~1s)
+        lastTouchTeam: null,
+        touchCount: 0,
+        pointPauseTimer: 0,
+        slowMoTimer: 0,
+        cheerTimer: 0,
+        netShake: 0,
+        screenShake: 0,
+        ball: {
+          x: 240,
+          y: 350,
+          vx: 0,
+          vy: 0,
+          angle: 0,
+          spin: 0,
+          smashTrail: 0,
+          trail: []
+        },
+        players: { red: [], blue: [] },
+        particles: [],
+        crowd: []
+      };
+
+      const keys = Object.create(null);
+      const touchInput = {
+        redLeft: false, redRight: false, redJump: false, redSmash: false,
+        blueLeft: false, blueRight: false, blueJump: false, blueSmash: false
+      };
+
+      // ============================================================
+      // PUBBLICO & GIOCATORI
+      // ============================================================
+      function initCrowd() {
+        state.crowd = [];
+        const redPalette = ['#e11d48', '#f43f5e', '#fb7185'];
+        const bluePalette = ['#0284c7', '#0ea5e9', '#38bdf8'];
+        const neutralPalette = ['#e2e8f0', '#cbd5e1', '#fbbf24', '#10b981', '#a855f7'];
+        const skins = ['#f1c27d', '#e0ac69', '#ffdbac', '#c68642', '#8d5524'];
+
+        for (let r = 0; r < 4; r++) {
+          const y = 278 + r * 35;
+          const step = 38 + r * 4;
+          for (let x = 36; x < WORLD_W - 24; x += step) {
+            const isLeft = x < NET_X;
+            const pal = Math.random() < 0.58 ? (isLeft ? redPalette : bluePalette) : neutralPalette;
+            state.crowd.push({
+              x: x + (Math.random() - 0.5) * 12,
+              y,
+              color: pal[Math.floor(Math.random() * pal.length)],
+              skin: skins[Math.floor(Math.random() * skins.length)],
+              phase: Math.random() * Math.PI * 2,
+              hasFlag: Math.random() < 0.25,
+              flagColor: isLeft ? '#f43f5e' : '#38bdf8'
+            });
+          }
+        }
+      }
+
+      function createPlayer(team, role, x) {
+        return {
+          team,
+          role,           // 'attacker' | 'defender'
+          x,
+          y: FLOOR_Y,
+          homeX: x,
+          vx: 0,
+          vy: 0,
+          onGround: true,
+          hitCooldown: 0, // cooldown per singolo giocatore (0.12s)
+          armRaise: 0,
+          hitFlash: 0,
+          facing: team === 'red' ? 1 : -1
+        };
+      }
+
+      function resetPlayers() {
+        state.players.red = [
+          createPlayer('red', 'defender', 225),
+          createPlayer('red', 'attacker', 455)
+        ];
+        state.players.blue = [
+          createPlayer('blue', 'attacker', 745),
+          createPlayer('blue', 'defender', 975)
+        ];
+      }
+
+      function prepareServe(team) {
+        state.servingTeam = team;
+        state.serveActive = false;
+        state.serveTimer = 1.05;
+        state.lastTouchTeam = null;
+        state.touchCount = 0;
+        state.ball.vx = 0;
+        state.ball.vy = 0;
+        state.ball.spin = 0;
+        state.ball.smashTrail = 0;
+        state.ball.trail = [];
+        state.ball.x = team === 'red' ? 225 : 975;
+        state.ball.y = FLOOR_Y - 125;
+        updateHUD();
+      }
+
+      function startMatch() {
+        Sound.unlock();
+        state.scoreRed = 0;
+        state.scoreBlue = 0;
+        state.paused = false;
+        state.particles = [];
+        state.slowMoTimer = 0;
+        state.cheerTimer = 0;
+        state.screenShake = 0;
+        state.netShake = 0;
+        resetPlayers();
+        prepareServe('red');
+        state.screen = 'playing';
+
+        menuOverlay.classList.add('hidden');
+        winOverlay.classList.add('hidden');
+        pauseOverlay.classList.add('hidden');
+        syncPauseIcon();
+
+        hudTargetEl.textContent = String(settings.winScore);
+
+        if (settings.mode === '2p') {
+          touchBlueGroup.classList.remove('hidden');
+          touchBlueGroup.classList.add('flex');
+          hintRed.innerHTML = '<strong class="text-rose-400">Rossi:</strong> A/D · W Salta · S/Spazio Schiaccia';
+          hintBlue.innerHTML = '<strong class="text-sky-400">Blu:</strong> ←/→ · ↑ Salta · ↓/Invio Schiaccia';
+        } else {
+          touchBlueGroup.classList.add('hidden');
+          touchBlueGroup.classList.remove('flex');
+          hintRed.innerHTML = '<strong class="text-rose-400">Rossi:</strong> A/D (o ←/→) · W/↑ Salta · Spazio Schiaccia';
+          const label = settings.difficulty === 'easy' ? 'Facile' : settings.difficulty === 'hard' ? 'Difficile' : 'Normale';
+          hintBlue.innerHTML = `<strong class="text-sky-400">Blu:</strong> IA (${label})`;
+        }
+
+        Sound.playWhistle();
+        showBanner('VIA!', 'amber');
+      }
+
+      function togglePause() {
+        if (state.screen !== 'playing' && state.screen !== 'pointPause') return;
+        state.paused = !state.paused;
+        pauseOverlay.classList.toggle('hidden', !state.paused);
+        syncPauseIcon();
+      }
+
+      function syncPauseIcon() {
+        iconPause.classList.toggle('hidden', state.paused);
+        iconPlay.classList.toggle('hidden', !state.paused);
+      }
+
+      function goToMenu() {
+        state.screen = 'menu';
+        state.paused = false;
+        pauseOverlay.classList.add('hidden');
+        winOverlay.classList.add('hidden');
+        menuOverlay.classList.remove('hidden');
+        syncPauseIcon();
+        resetPlayers();
+        prepareServe('red');
+      }
+
+      function updateHUD() {
+        scoreRedEl.textContent = String(state.scoreRed);
+        scoreBlueEl.textContent = String(state.scoreBlue);
+        serveRedEl.style.opacity = state.servingTeam === 'red' ? '1' : '0';
+        serveBlueEl.style.opacity = state.servingTeam === 'blue' ? '1' : '0';
+
+        const rDots = touchesRedEl.children;
+        const bDots = touchesBlueEl.children;
+        for (let i = 0; i < 3; i++) {
+          rDots[i].className = (state.lastTouchTeam === 'red' && i < state.touchCount)
+            ? 'w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_7px_#fbbf24] transition-colors'
+            : 'w-2 h-2 rounded-full bg-slate-700 transition-colors';
+          bDots[i].className = (state.lastTouchTeam === 'blue' && i < state.touchCount)
+            ? 'w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_7px_#fbbf24] transition-colors'
+            : 'w-2 h-2 rounded-full bg-slate-700 transition-colors';
+        }
+      }
+
+      function showBanner(text, color = 'amber') {
+        const cls = {
+          red: 'from-rose-500 to-orange-500 border-rose-200/60',
+          blue: 'from-sky-500 to-indigo-500 border-sky-200/60',
+          amber: 'from-amber-400 to-orange-500 border-amber-200/70'
+        }[color] || 'from-amber-400 to-orange-500 border-amber-200/70';
+
+        const el = document.createElement('div');
+        el.className = `animate-banner fixed left-1/2 top-[30%] z-30 rounded-2xl bg-gradient-to-r ${cls} border px-6 py-2 text-xl sm:text-3xl font-black uppercase tracking-wider text-white shadow-2xl whitespace-nowrap`;
+        el.textContent = text;
+        bannerContainer.appendChild(el);
+        setTimeout(() => el.remove(), 1350);
+      }
+
+      function spawnParticles(x, y, color, count = 10, speed = 240) {
+        for (let i = 0; i < count; i++) {
+          const a = Math.random() * Math.PI * 2;
+          const s = (0.35 + Math.random() * 0.75) * speed;
+          state.particles.push({
+            x, y,
+            vx: Math.cos(a) * s,
+            vy: Math.sin(a) * s - 70,
+            life: 0.35 + Math.random() * 0.35,
+            maxLife: 0.7,
+            size: 3 + Math.random() * 4.5,
+            color
+          });
+        }
+      }
+
+      // ============================================================
+      // INPUT E SELEZIONE GIOCATORE ATTIVO
+      // ============================================================
+      function getRedInput() {
+        let move = 0;
+        if (keys['KeyA'] || (settings.mode === '1p' && keys['ArrowLeft']) || touchInput.redLeft) move -= 1;
+        if (keys['KeyD'] || (settings.mode === '1p' && keys['ArrowRight']) || touchInput.redRight) move += 1;
+        const jump = !!(keys['KeyW'] || (settings.mode === '1p' && keys['ArrowUp']) || touchInput.redJump);
+        const smash = !!(keys['KeyS'] || keys['Space'] || touchInput.redSmash);
+        return { move, jump, smash };
+      }
+
+      function getBlueInput() {
+        let move = 0;
+        if (keys['ArrowLeft'] || touchInput.blueLeft) move -= 1;
+        if (keys['ArrowRight'] || touchInput.blueRight) move += 1;
+        const jump = !!(keys['ArrowUp'] || touchInput.blueJump);
+        const smash = !!(keys['ArrowDown'] || keys['Enter'] || touchInput.blueSmash);
+        return { move, jump, smash };
+      }
+
+      function getClosestPlayerIndex(team) {
+        const list = state.players[team];
+        const d0 = Math.abs(list[0].x - state.ball.x);
+        const d1 = Math.abs(list[1].x - state.ball.x);
+        return d0 <= d1 ? 0 : 1;
+      }
+
+      // Predizione parabolica semplice di dove atterrerà la palla
+      function predictBallLandingX(targetY) {
+        const b = state.ball;
+        if (b.vy === 0 && b.y === targetY) return b.x;
+        const a = 0.5 * BALL_GRAVITY;
+        const B = b.vy;
+        const C = b.y - targetY;
+        const disc = B * B - 4 * a * C;
+        if (disc < 0) return b.x;
+        const t = (-B + Math.sqrt(disc)) / (2 * a);
+        const rawX = b.x + b.vx * Math.max(0, t);
+        return Math.max(COURT_LEFT + 30, Math.min(COURT_RIGHT - 30, rawX));
+      }
+
+      // ============================================================
+      // BATTUTA (SERVIZIO)
+      // ============================================================
+      function executeServe(team) {
+        if (state.serveActive) return;
+        state.serveActive = true;
+        state.lastTouchTeam = team;
+        state.touchCount = 1;
+
+        const dir = team === 'red' ? 1 : -1;
+        state.ball.vx = dir * (400 + Math.random() * 55);
+        state.ball.vy = -590;
+        state.ball.spin = dir * 5;
+        state.ball.smashTrail = 0;
+
+        // Anima il difensore che batte
+        const server = state.players[team][0];
+        if (server) {
+          server.armRaise = 1;
+          server.hitFlash = 1;
+          server.hitCooldown = 0.25;
+        }
+        Sound.playHit(0.95);
+        spawnParticles(state.ball.x, state.ball.y, '#fef08a', 8, 170);
+        updateHUD();
+      }
+
+      // ============================================================
+      // PUNTEGGIO E VITTORIA
+      // ============================================================
+      function awardPoint(winner, customText) {
+        if (state.screen !== 'playing') return;
+
+        if (winner === 'red') {
+          state.scoreRed++;
+          showBanner(customText || '+1 ROSSI!', 'red');
+          spawnParticles(state.ball.x, FLOOR_Y - 6, '#fb7185', 22, 300);
+        } else {
+          state.scoreBlue++;
+          showBanner(customText || '+1 BLU!', 'blue');
+          spawnParticles(state.ball.x, FLOOR_Y - 6, '#38bdf8', 22, 300);
+        }
+
+        state.cheerTimer = 1.6;
+        state.slowMoTimer = 0.35;
+        Sound.playBounce();
+        Sound.playWhistle();
+        Sound.playCheer();
+        updateHUD();
+
+        // Controllo vittoria con almeno 2 punti di vantaggio (classico pallavolo)
+        const target = settings.winScore;
+        const diff = Math.abs(state.scoreRed - state.scoreBlue);
+        const reached = state.scoreRed >= target || state.scoreBlue >= target;
+        if (reached && diff >= 2) {
+          state.screen = 'gameover';
+          const redWon = state.scoreRed > state.scoreBlue;
+          winTitleEl.textContent = redWon ? 'Squadra Rossa Vince!' : 'Squadra Blu Vince!';
+          winTitleEl.className = `text-2xl sm:text-3xl font-black mb-1 ${redWon ? 'text-rose-400' : 'text-sky-400'}`;
+          winSubtitleEl.textContent = redWon ? 'Vittoria meritata sotto rete!' : 'Grande rimonta della Squadra Blu!';
+          winScoreRedEl.textContent = String(state.scoreRed);
+          winScoreBlueEl.textContent = String(state.scoreBlue);
+          setTimeout(() => {
+            if (state.screen === 'gameover') winOverlay.classList.remove('hidden');
+          }, 950);
+        } else {
+          state.screen = 'pointPause';
+          state.pointPauseTimer = 1.25;
+          state.servingTeam = winner;
+        }
+      }
+
+      // ============================================================
+      // AGGIORNAMENTO GIOCATORI E IA
+      // ============================================================
+      function updateTeam(team, input, isTeamAI, dt) {
+        const players = state.players[team];
+        const minX = team === 'red' ? COURT_LEFT + 32 : NET_X + NET_HALF + 34;
+        const maxX = team === 'red' ? NET_X - NET_HALF - 34 : COURT_RIGHT - 32;
+        const primaryIdx = getClosestPlayerIndex(team);
+
+        const aiCfg = {
+          easy:   { speed: 280, error: 46, jumpProb: 0.65, smashProb: 0.15 },
+          normal: { speed: 375, error: 18, jumpProb: 0.88, smashProb: 0.55 },
+          hard:   { speed: 465, error: 4,  jumpProb: 1.0,  smashProb: 0.88 }
+        }[settings.difficulty];
+
+        players.forEach((p, idx) => {
+          p.hitCooldown = Math.max(0, p.hitCooldown - dt);
+          p.armRaise = Math.max(0, p.armRaise - dt * 3.5);
+          p.hitFlash = Math.max(0, p.hitFlash - dt * 5);
+
+          const isHumanControlled = !isTeamAI && idx === primaryIdx;
+          const moveSpeed = isHumanControlled ? PLAYER_SPEED_HUMAN : aiCfg.speed;
+          let targetVx = 0;
+          let wantsJump = false;
+
+          if (isHumanControlled) {
+            targetVx = input.move * moveSpeed;
+            wantsJump = input.jump;
+            // Se la propria squadra deve battere, basta premere Salta o Schiaccia
+            if (!state.serveActive && state.servingTeam === team && (input.jump || input.smash)) {
+              executeServe(team);
+            }
+          } else {
+            // IA per compagno di squadra o avversari
+            const ballOnMySide = team === 'red'
+              ? state.ball.x <= NET_X + 20
+              : state.ball.x >= NET_X - 20;
+
+            if (!state.serveActive) {
+              // Riposizionamento calmo durante la battuta
+              const diff = p.homeX - p.x;
+              if (Math.abs(diff) > 10) {
+                targetVx = Math.sign(diff) * Math.min(moveSpeed * 0.7, Math.abs(diff) * 5);
+              }
+            } else if (ballOnMySide && idx === primaryIdx) {
+              // Solo il giocatore designato più vicino va sulla palla
+              const predX = predictBallLandingX(FLOOR_Y - 75);
+              const aimX = Math.max(minX, Math.min(maxX, predX + Math.sin(performance.now() * 0.002 + idx) * aiCfg.error));
+              const diff = aimX - p.x;
+              if (Math.abs(diff) > 10) {
+                targetVx = Math.sign(diff) * Math.min(moveSpeed, Math.abs(diff) * 7);
+              }
+              const dist = Math.hypot(state.ball.x - p.x, state.ball.y - (p.y - PLAYER_HIT_OFFSET_Y));
+              if (state.ball.vy > -120 && state.ball.y < FLOOR_Y - 85 && dist < 150 && Math.random() < aiCfg.jumpProb) {
+                wantsJump = true;
+              }
+            } else {
+              // L'altro giocatore mantiene la posizione tattica
+              const tacticalOffset = (state.ball.x - NET_X) * 0.1;
+              const idealX = Math.max(minX, Math.min(maxX, p.homeX + tacticalOffset));
+              const diff = idealX - p.x;
+              if (Math.abs(diff) > 12) {
+                targetVx = Math.sign(diff) * Math.min(moveSpeed * 0.65, Math.abs(diff) * 4.5);
+              }
+            }
+          }
+
+          p.vx += (targetVx - p.vx) * Math.min(1, dt * 16);
+          p.x += p.vx * dt;
+
+          if (p.x < minX) { p.x = minX; p.vx = 0; }
+          if (p.x > maxX) { p.x = maxX; p.vx = 0; }
+
+          if (wantsJump && p.onGround) {
+            p.vy = PLAYER_JUMP_VY;
+            p.onGround = false;
+            p.armRaise = 0.8;
+          }
+
+          p.vy += PLAYER_GRAVITY * dt;
+          p.y += p.vy * dt;
+          if (p.y >= FLOOR_Y) {
+            p.y = FLOOR_Y;
+            p.vy = 0;
+            p.onGround = true;
+          }
+
+          p.facing = state.ball.x >= p.x ? 1 : -1;
+        });
+      }
+
+      // ============================================================
+      // FISICA DELLA PALLA (SUB-STEPPING FISSO)
+      // ============================================================
+      function stepPhysics(dt) {
+        const b = state.ball;
+
+        // Fase attesa battuta
+        if (!state.serveActive) {
+          b.y = FLOOR_Y - 125 + Math.sin(performance.now() * 0.005) * 9;
+          if (state.screen === 'playing' && (state.servingTeam === 'blue' && settings.mode === '1p')) {
+            state.serveTimer -= dt;
+            if (state.serveTimer <= 0) executeServe('blue');
+          } else if (state.screen === 'menu') {
+            state.serveTimer -= dt;
+            if (state.serveTimer <= 0) executeServe(state.servingTeam);
+          }
+          return;
+        }
+
+        // Gravità e integrazione
+        b.vy += BALL_GRAVITY * dt;
+        b.x += b.vx * dt;
+        b.y += b.vy * dt;
+        b.angle += (b.vx * 0.011 + b.spin) * dt;
+        b.smashTrail = Math.max(0, b.smashTrail - dt * 1.9);
+
+        // Salva punti per scia schiacciata
+        if (b.smashTrail > 0.05) {
+          b.trail.push({ x: b.x, y: b.y, a: b.smashTrail });
+          if (b.trail.length > 9) b.trail.shift();
+        } else if (b.trail.length > 0) {
+          b.trail.shift();
+        }
+
+        // Limiti laterali (rimbalzo leggero per azioni fluide)
+        if (b.x - BALL_RADIUS < COURT_LEFT - 18) {
+          b.x = COURT_LEFT - 18 + BALL_RADIUS;
+          b.vx = Math.abs(b.vx) * 0.78;
+          Sound.playBounce();
+        } else if (b.x + BALL_RADIUS > COURT_RIGHT + 18) {
+          b.x = COURT_RIGHT + 18 - BALL_RADIUS;
+          b.vx = -Math.abs(b.vx) * 0.78;
+          Sound.playBounce();
+        }
+
+        // Soffitto
+        if (b.y - BALL_RADIUS < 28) {
+          b.y = 28 + BALL_RADIUS;
+          b.vy = Math.abs(b.vy) * 0.65;
+        }
+
+        // Collisione con la rete centrale (rettangolo solido + nastro arrotondato)
+        const netLeft = NET_X - NET_HALF;
+        const netRight = NET_X + NET_HALF;
+        if (b.y + BALL_RADIUS > NET_TOP && b.y - BALL_RADIUS < FLOOR_Y) {
+          const closestX = Math.max(netLeft, Math.min(b.x, netRight));
+          const closestY = Math.max(NET_TOP, Math.min(b.y, FLOOR_Y));
+          const dx = b.x - closestX;
+          const dy = b.y - closestY;
+          const distSq = dx * dx + dy * dy;
+
+          if (distSq < BALL_RADIUS * BALL_RADIUS) {
+            const dist = Math.sqrt(distSq) || 0.001;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            // Separazione immediata
+            b.x = closestX + nx * (BALL_RADIUS + 0.5);
+            b.y = closestY + ny * (BALL_RADIUS + 0.5);
+
+            const dot = b.vx * nx + b.vy * ny;
+            if (dot < 0) {
+              // Effetto nastro superiore morbido, lato più smorzato
+              const restitution = b.y <= NET_TOP + 12 ? 0.68 : 0.52;
+              b.vx -= (1 + restitution) * dot * nx;
+              b.vy -= (1 + restitution) * dot * ny;
+              state.netShake = 1;
+              Sound.playBounce();
+            }
+          }
+        }
+
+        // Collisioni palla-giocatori
+        const allPlayers = [...state.players.red, ...state.players.blue];
+        for (const p of allPlayers) {
+          if (p.hitCooldown > 0) continue;
+
+          const cx = p.x;
+          const cy = p.y - PLAYER_HIT_OFFSET_Y;
+          const dx = b.x - cx;
+          const dy = b.y - cy;
+          const minDist = BALL_RADIUS + PLAYER_HIT_RADIUS;
+          const distSq = dx * dx + dy * dy;
+
+          if (distSq < minDist * minDist) {
+            const dist = Math.sqrt(distSq) || 0.001;
+            const nx = dx / dist;
+            const ny = dy / dist;
+
+            // Separazione immediata così la palla non si incastra mai
+            b.x = cx + nx * (minDist + 1.5);
+            b.y = cy + ny * (minDist + 1.5);
+            p.hitCooldown = 0.14;
+            p.armRaise = 1;
+            p.hitFlash = 1;
+
+            // Aggiorna conteggio tocchi squadra
+            if (state.lastTouchTeam === p.team) {
+              state.touchCount++;
+            } else {
+              state.lastTouchTeam = p.team;
+              state.touchCount = 1;
+            }
+            updateHUD();
+
+            if (state.touchCount > MAX_TOUCHES && state.screen === 'playing') {
+              awardPoint(p.team === 'red' ? 'blue' : 'red', 'FALLO: 4 TOCCHI!');
+              return;
+            }
+
+            // Controlla se è una SCHIACCIATA intenzionale
+            const isHuman = (p.team === 'red') || (settings.mode === '2p' && p.team === 'blue');
+            const input = p.team === 'red' ? getRedInput() : getBlueInput();
+            const aiSmash = !isHuman && !p.onGround && Math.abs(p.x - NET_X) < 170 &&
+              (settings.difficulty === 'hard' ? Math.random() < 0.85 : settings.difficulty === 'normal' ? Math.random() < 0.5 : false);
+            const isSmash = !p.onGround && ((isHuman && input.smash) || aiSmash);
+
+            const opponentDir = p.team === 'red' ? 1 : -1;
+
+            if (isSmash) {
+              // Vera schiacciata potente e inclinata verso il campo avversario
+              b.vx = opponentDir * (640 + Math.random() * 80);
+              b.vy = 260;
+              b.spin = opponentDir * 14;
+              b.smashTrail = 1;
+              state.screenShake = 7;
+              Sound.playSmash();
+              spawnParticles(b.x, b.y, '#fbbf24', 14, 320);
+              if (state.screen === 'playing') showBanner('SCHIACCIATA!', p.team);
+            } else {
+              // Tiro pulito verso l'alto e verso il campo avversario o compagno
+              const offsetNorm = (b.x - p.x) / PLAYER_HIT_RADIUS; // -1..+1
+              const inBackcourt = p.team === 'red' ? p.x < 350 : p.x > 850;
+              const passToMate = inBackcourt && state.touchCount < 3;
+
+              if (passToMate) {
+                b.vx = opponentDir * (200 + Math.random() * 55) + offsetNorm * 60 + p.vx * 0.2;
+                b.vy = -610;
+              } else {
+                b.vx = opponentDir * (330 + Math.random() * 90) + offsetNorm * 95 + p.vx * 0.24;
+                b.vy = -590 - Math.random() * 50;
+              }
+              b.spin = opponentDir * 5;
+              Sound.playHit(0.85);
+              spawnParticles(b.x, b.y, '#ffffff', 6, 150);
+            }
+            break;
+          }
+        }
+
+        // Controllo tocco pavimento => Punto immediato!
+        if (b.y + BALL_RADIUS >= FLOOR_Y) {
+          b.y = FLOOR_Y - BALL_RADIUS;
+          if (state.screen === 'playing') {
+            awardPoint(b.x < NET_X ? 'blue' : 'red');
+          } else if (state.screen === 'menu') {
+            spawnParticles(b.x, FLOOR_Y - 4, '#f8fafc', 8, 160);
+            prepareServe(b.x < NET_X ? 'blue' : 'red');
+          }
+        }
+      }
+
+      // ============================================================
+      // RENDERING
+      // ============================================================
+      function drawArena(time) {
+        // Sfondo palazzetto
+        const wallGrad = ctx.createLinearGradient(0, 0, 0, FLOOR_Y);
+        wallGrad.addColorStop(0, '#0f172a');
+        wallGrad.addColorStop(0.55, '#1e293b');
+        wallGrad.addColorStop(1, '#334155');
+        ctx.fillStyle = wallGrad;
+        ctx.fillRect(0, 0, WORLD_W, FLOOR_Y);
+
+        // Luci dall'alto
+        [240, 600, 960].forEach(lx => {
+          const glow = ctx.createRadialGradient(lx, 8, 8, lx, 190, 320);
+          glow.addColorStop(0, 'rgba(255, 251, 235, 0.2)');
+          glow.addColorStop(1, 'rgba(255, 251, 235, 0)');
+          ctx.fillStyle = glow;
+          ctx.beginPath();
+          ctx.arc(lx, 150, 320, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#fef3c7';
+          ctx.fillRect(lx - 40, 0, 80, 8);
+        });
+
+        // Gradinate
+        ctx.fillStyle = '#141d2e';
+        ctx.fillRect(0, 264, WORLD_W, 182);
+        for (let r = 0; r < 4; r++) {
+          ctx.fillStyle = r % 2 === 0 ? '#1d293d' : '#25334a';
+          ctx.fillRect(0, 278 + r * 35, WORLD_W, 33);
+        }
+
+        // Pubblico che esulta quando si fa punto
+        const cheering = state.cheerTimer > 0;
+        for (const s of state.crowd) {
+          const bounce = cheering
+            ? Math.abs(Math.sin(time * 0.015 + s.phase)) * 12
+            : Math.sin(time * 0.002 + s.phase) * 1.4;
+          const sx = s.x;
+          const sy = s.y - bounce;
+
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.roundRect(sx - 9, sy + 6, 18, 20, 5);
+          ctx.fill();
+
+          ctx.fillStyle = s.skin;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 7.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          if (s.hasFlag) {
+            const wave = cheering ? Math.sin(time * 0.022 + s.phase) * 0.7 : Math.sin(time * 0.003 + s.phase) * 0.1;
+            ctx.save();
+            ctx.translate(sx + 9, sy + 8);
+            ctx.rotate(-0.35 + wave);
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(0, -20);
+            ctx.stroke();
+            ctx.fillStyle = s.flagColor;
+            ctx.beginPath();
+            ctx.moveTo(0, -20);
+            ctx.lineTo(14, -14);
+            ctx.lineTo(0, -8);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+        }
+
+        // Cartelloni bordocampo
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 444, WORLD_W, FLOOR_Y - 444);
+        const adColors = ['#e11d48', '#0284c7', '#d97706'];
+        for (let i = 0; i < 8; i++) {
+          ctx.fillStyle = adColors[i % adColors.length];
+          ctx.fillRect(i * 150 + 4, 454, 142, 40);
+          ctx.fillStyle = 'rgba(255,255,255,0.88)';
+          ctx.font = '800 12px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(i % 2 === 0 ? 'PALLAVOLO' : 'MATCH 2v2', i * 150 + 75, 479);
+        }
+
+        // Parquet caldo in legno
+        const floorGrad = ctx.createLinearGradient(0, FLOOR_Y, 0, WORLD_H);
+        floorGrad.addColorStop(0, '#dca164');
+        floorGrad.addColorStop(0.55, '#c4874b');
+        floorGrad.addColorStop(1, '#925e2c');
+        ctx.fillStyle = floorGrad;
+        ctx.fillRect(0, FLOOR_Y, WORLD_W, WORLD_H - FLOOR_Y);
+
+        ctx.strokeStyle = 'rgba(110, 62, 18, 0.22)';
+        ctx.lineWidth = 1.5;
+        for (let y = FLOOR_Y + 14; y < WORLD_H; y += 16) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(WORLD_W, y);
+          ctx.stroke();
+        }
+
+        // Zone esterne
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+        ctx.fillRect(0, FLOOR_Y, COURT_LEFT, WORLD_H - FLOOR_Y);
+        ctx.fillRect(COURT_RIGHT, FLOOR_Y, WORLD_W - COURT_RIGHT, WORLD_H - FLOOR_Y);
+
+        // Linee campo prospettiche
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 5;
+        ctx.beginPath();
+        ctx.moveTo(COURT_LEFT, FLOOR_Y + 2);
+        ctx.lineTo(COURT_RIGHT, FLOOR_Y + 2);
+        ctx.stroke();
+
+        ctx.lineWidth = 4;
+        [COURT_LEFT, 415, NET_X, 785, COURT_RIGHT].forEach((lx, i) => {
+          ctx.strokeStyle = i === 2 ? '#ffffff' : 'rgba(255,255,255,0.78)';
+          ctx.beginPath();
+          ctx.moveTo(lx, FLOOR_Y + 2);
+          ctx.lineTo(lx + (lx - NET_X) * 0.14, WORLD_H);
+          ctx.stroke();
+        });
+      }
+
+      function drawShadows() {
+        // Ombra palla
+        const bh = Math.max(0, FLOOR_Y - state.ball.y);
+        const bs = Math.max(0.28, 1 - bh / 560);
+        ctx.fillStyle = `rgba(15, 23, 42, ${0.38 * bs})`;
+        ctx.beginPath();
+        ctx.ellipse(state.ball.x, FLOOR_Y + 8, BALL_RADIUS * 1.15 * bs, 6.5 * bs, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Ombre giocatori
+        [...state.players.red, ...state.players.blue].forEach(p => {
+          const h = Math.max(0, FLOOR_Y - p.y);
+          const sc = Math.max(0.45, 1 - h / 280);
+          ctx.fillStyle = `rgba(15, 23, 42, ${0.32 * sc})`;
+          ctx.beginPath();
+          ctx.ellipse(p.x, FLOOR_Y + 8, 26 * sc, 6.5 * sc, 0, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      }
+
+      function drawNet() {
+        const shake = state.netShake > 0 ? Math.sin(performance.now() * 0.085) * 4.5 * state.netShake : 0;
+        const nx = NET_X + shake;
+
+        // Palo centrale
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(NET_X - 6, NET_TOP - 14, 12, FLOOR_Y - NET_TOP + 20);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(NET_X - 3, NET_TOP - 14, 4, FLOOR_Y - NET_TOP + 20);
+
+        // Maglia rete
+        ctx.strokeStyle = 'rgba(248, 250, 252, 0.72)';
+        ctx.lineWidth = 1.6;
+        for (let y = NET_TOP + 10; y < FLOOR_Y; y += 16) {
+          ctx.beginPath();
+          ctx.moveTo(nx - 6, y);
+          ctx.lineTo(nx + 6, y);
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.moveTo(nx - 5, NET_TOP);
+        ctx.lineTo(nx - 5, FLOOR_Y);
+        ctx.moveTo(nx + 5, NET_TOP);
+        ctx.lineTo(nx + 5, FLOOR_Y);
+        ctx.stroke();
+
+        // Nastro superiore bianco/giallo
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.roundRect(nx - 8, NET_TOP - 4, 16, 17, 4);
+        ctx.fill();
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(nx - 8, NET_TOP + 9, 16, 4);
+
+        // Antenna
+        for (let i = 0; i < 4; i++) {
+          ctx.fillStyle = i % 2 === 0 ? '#ef4444' : '#ffffff';
+          ctx.fillRect(nx - 2, NET_TOP - 40 + i * 9, 4, 9);
+        }
+      }
+
+      function drawPlayer(p, isHumanActive) {
+        const isRed = p.team === 'red';
+        const mainColor = isRed ? '#e11d48' : '#0284c7';
+        const darkColor = isRed ? '#9f1239' : '#075985';
+        const accentColor = isRed ? '#fda4af' : '#7dd3fc';
+
+        ctx.save();
+        ctx.translate(p.x, p.y);
+
+        // Indicatore luminoso "TU" sopra la testa per il giocatore controllato
+        if (isHumanActive && state.screen === 'playing') {
+          const floatY = -104 + Math.sin(performance.now() * 0.008) * 3;
+          ctx.fillStyle = isRed ? '#fbbf24' : '#38bdf8';
+          ctx.beginPath();
+          ctx.moveTo(-7, floatY);
+          ctx.lineTo(7, floatY);
+          ctx.lineTo(0, floatY + 9);
+          ctx.closePath();
+          ctx.fill();
+
+          if (settings.mode === '1p') {
+            ctx.font = '800 10px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText('TU', 0, floatY - 4);
+          }
+
+          ctx.strokeStyle = isRed ? '#fbbf24' : '#38bdf8';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.ellipse(0, 6, 28, 7.5, 0, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
+        // Gambe
+        const legSwing = Math.sin(performance.now() * 0.018) * (Math.abs(p.vx) > 25 && p.onGround ? 8 : 0);
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 8.5;
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-9, -21);
+        ctx.lineTo(-10 + legSwing, -4);
+        ctx.moveTo(9, -21);
+        ctx.lineTo(10 - legSwing, -4);
+        ctx.stroke();
+
+        // Scarpe
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.ellipse(-10 + legSwing, -3, 8.5, 4, 0, 0, Math.PI * 2);
+        ctx.ellipse(10 - legSwing, -3, 8.5, 4, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Pantaloncini
+        ctx.fillStyle = darkColor;
+        ctx.beginPath();
+        ctx.roundRect(-17, -32, 34, 15, 5);
+        ctx.fill();
+
+        // Maglia
+        ctx.fillStyle = p.hitFlash > 0 ? '#fef08a' : mainColor;
+        ctx.beginPath();
+        ctx.roundRect(-19, -59, 38, 31, 9);
+        ctx.fill();
+
+        ctx.fillStyle = accentColor;
+        ctx.fillRect(-10, -51, 20, 3.5);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '800 12px Inter, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.role === 'attacker' ? '1' : '2', 0, -35);
+
+        // Braccia dinamiche (si alzano per colpo/schiacciata)
+        const armAngle = p.armRaise > 0 || !p.onGround ? -1.18 : -0.2;
+        ctx.strokeStyle = '#f1c27d';
+        ctx.lineWidth = 7.5;
+        ctx.beginPath();
+        ctx.moveTo(p.facing * 13, -51);
+        ctx.lineTo(p.facing * 31, -51 + Math.sin(armAngle) * 26);
+        ctx.stroke();
+
+        // Testa
+        ctx.fillStyle = '#f1c27d';
+        ctx.beginPath();
+        ctx.arc(0, -70, 14.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Capelli e fascetta
+        ctx.fillStyle = isRed ? '#7f1d1d' : '#1e3a8a';
+        ctx.beginPath();
+        ctx.arc(0, -73, 14.5, Math.PI, 0);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-14.5, -73, 29, 3.5);
+
+        // Occhio
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(p.facing * 5.5, -67, 2.1, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawBall() {
+        const b = state.ball;
+
+        // Scia infuocata schiacciata
+        for (const t of b.trail) {
+          ctx.fillStyle = `rgba(251, 191, 36, ${t.a * 0.32})`;
+          ctx.beginPath();
+          ctx.arc(t.x, t.y, BALL_RADIUS * (0.6 + t.a * 0.4), 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        ctx.save();
+        ctx.translate(b.x, b.y);
+        ctx.rotate(b.angle);
+
+        ctx.fillStyle = '#f8fafc';
+        ctx.beginPath();
+        ctx.arc(0, 0, BALL_RADIUS, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(0, 0, BALL_RADIUS, -0.4, 1.3);
+        ctx.quadraticCurveTo(0, 4, -BALL_RADIUS * 0.9, -4);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath();
+        ctx.arc(0, 0, BALL_RADIUS, 2.2, 4.1);
+        ctx.quadraticCurveTo(0, -6, BALL_RADIUS * 0.85, 6);
+        ctx.closePath();
+        ctx.fill();
+
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, BALL_RADIUS, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.beginPath();
+        ctx.ellipse(-6, -7, 6, 3.5, -0.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function drawParticles(dt) {
+        for (let i = state.particles.length - 1; i >= 0; i--) {
+          const pt = state.particles[i];
+          pt.x += pt.vx * dt;
+          pt.y += pt.vy * dt;
+          pt.vy += 650 * dt;
+          pt.life -= dt;
+          if (pt.life <= 0) {
+            state.particles.splice(i, 1);
+            continue;
+          }
+          ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+          ctx.fillStyle = pt.color;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function render(time, dt) {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = canvas.width / dpr;
+        const h = canvas.height / dpr;
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.fillStyle = '#090d16';
+        ctx.fillRect(0, 0, w, h);
+
+        const scale = Math.min(w / WORLD_W, h / WORLD_H);
+        const offsetX = (w - WORLD_W * scale) / 2;
+        const offsetY = (h - WORLD_H * scale) / 2;
+        const sx = state.screenShake > 0 ? (Math.random() - 0.5) * state.screenShake : 0;
+        const sy = state.screenShake > 0 ? (Math.random() - 0.5) * state.screenShake : 0;
+
+        ctx.translate(offsetX + sx, offsetY + sy);
+        ctx.scale(scale, scale);
+
+        drawArena(time);
+        drawShadows();
+
+        const redActive = getClosestPlayerIndex('red');
+        const blueActive = settings.mode === '2p' ? getClosestPlayerIndex('blue') : -1;
+
+        state.players.red.forEach((p, i) => drawPlayer(p, i === redActive));
+        state.players.blue.forEach((p, i) => drawPlayer(p, i === blueActive));
+
+        drawNet();
+        drawBall();
+        drawParticles(dt);
+
+        ctx.restore();
+      }
+
+      // ============================================================
+      // GAME LOOP CON TIMESTEP FISSO (ZERO TUNNELING)
+      // ============================================================
+      let lastTime = 0;
+      let accumulator = 0;
+
+      function gameLoop(time) {
+        if (!lastTime) lastTime = time;
+        const rawDt = Math.min(0.033, (time - lastTime) / 1000);
+        lastTime = time;
+
+        if (!state.paused) {
+          const slowScale = state.slowMoTimer > 0 ? 0.35 : 1;
+          const dt = rawDt * slowScale;
+          state.slowMoTimer = Math.max(0, state.slowMoTimer - rawDt);
+          state.cheerTimer = Math.max(0, state.cheerTimer - rawDt);
+          state.netShake = Math.max(0, state.netShake - rawDt * 3.2);
+          state.screenShake = Math.max(0, state.screenShake - rawDt * 28);
+
+          if (state.screen === 'playing' || state.screen === 'menu') {
+            accumulator += dt;
+            while (accumulator >= FIXED_DT) {
+              const isMenu = state.screen === 'menu';
+              updateTeam('red', getRedInput(), isMenu, FIXED_DT);
+              updateTeam('blue', getBlueInput(), isMenu || settings.mode === '1p', FIXED_DT);
+              stepPhysics(FIXED_DT);
+              accumulator -= FIXED_DT;
+            }
+          } else if (state.screen === 'pointPause') {
+            state.pointPauseTimer -= rawDt;
+            if (state.pointPauseTimer <= 0) {
+              resetPlayers();
+              prepareServe(state.servingTeam);
+              state.screen = 'playing';
+              Sound.playWhistle();
+            }
+          }
+          render(time, rawDt);
+        } else {
+          render(time, 0);
+        }
+
+        requestAnimationFrame(gameLoop);
+      }
+
+      // ============================================================
+      // RESIZE & EVENTI
+      // ============================================================
+      function resizeCanvas() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = Math.floor(rect.width * dpr);
+        canvas.height = Math.floor(rect.height * dpr);
+      }
+      window.addEventListener('resize', resizeCanvas);
+
+      window.addEventListener('keydown', (e) => {
+        if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
+          e.preventDefault();
+        }
+        keys[e.code] = true;
+        if (e.code === 'KeyP') togglePause();
+        if (e.code === 'KeyR' && (state.screen === 'playing' || state.screen === 'pointPause' || state.screen === 'gameover')) {
+          startMatch();
+        }
+      });
+      window.addEventListener('keyup', (e) => {
+        keys[e.code] = false;
+      });
+
+      // Touch controls
+      const ctrlMap = {
+        'red-left': 'redLeft', 'red-right': 'redRight', 'red-jump': 'redJump', 'red-smash': 'redSmash',
+        'blue-left': 'blueLeft', 'blue-right': 'blueRight', 'blue-jump': 'blueJump', 'blue-smash': 'blueSmash'
+      };
+      document.querySelectorAll('[data-control]').forEach(btn => {
+        const prop = ctrlMap[btn.dataset.control];
+        const set = (v, e) => {
+          if (e) e.preventDefault();
+          Sound.unlock();
+          touchInput[prop] = v;
+          btn.classList.toggle('pressed', v);
+        };
+        btn.addEventListener('pointerdown', (e) => set(true, e));
+        btn.addEventListener('pointerup', (e) => set(false, e));
+        btn.addEventListener('pointerleave', () => set(false));
+        btn.addEventListener('pointercancel', () => set(false));
+      });
+
+      // Selettori Menu
+      document.querySelectorAll('[data-mode]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          Sound.unlock();
+          document.querySelectorAll('[data-mode]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          settings.mode = btn.dataset.mode;
+          aiDiffSection.classList.toggle('opacity-40', settings.mode === '2p');
+          aiDiffSection.classList.toggle('pointer-events-none', settings.mode === '2p');
+        });
+      });
+
+      document.querySelectorAll('[data-diff]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          Sound.unlock();
+          document.querySelectorAll('[data-diff]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          settings.difficulty = btn.dataset.diff;
+        });
+      });
+
+      document.querySelectorAll('[data-target]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          Sound.unlock();
+          document.querySelectorAll('[data-target]').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          settings.winScore = parseInt(btn.dataset.target, 10);
+          hudTargetEl.textContent = String(settings.winScore);
+        });
+      });
+
+      document.getElementById('btn-start').addEventListener('click', startMatch);
+      document.getElementById('btn-rematch').addEventListener('click', startMatch);
+      document.getElementById('btn-restart').addEventListener('click', startMatch);
+      document.getElementById('btn-pause-restart').addEventListener('click', startMatch);
+      document.getElementById('btn-pause').addEventListener('click', togglePause);
+      document.getElementById('btn-resume').addEventListener('click', togglePause);
+      document.getElementById('btn-home').addEventListener('click', goToMenu);
+      document.getElementById('btn-pause-menu').addEventListener('click', goToMenu);
+      document.getElementById('btn-win-menu').addEventListener('click', goToMenu);
+      document.getElementById('btn-mute').addEventListener('click', () => {
+        Sound.unlock();
+        Sound.toggleMute();
+      });
+
+      window.addEventListener('load', () => {
+        resizeCanvas();
+        initCrowd();
+        resetPlayers();
+        prepareServe('red');
+        requestAnimationFrame(gameLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
